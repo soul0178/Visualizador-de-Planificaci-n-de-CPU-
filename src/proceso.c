@@ -10,6 +10,10 @@ void proceso_iniciar(Proceso *p, int pid, char *nombre, int llegada, int rafaga)
     p->llegada = llegada;
     p->rafaga = rafaga;
     p->restante = rafaga;
+    p->inicio = -1;
+    p->fin = -1;
+    p->espera = 0;
+    p->cpu = -1;
 }
 
 /* Devuelve el nombre del estado para imprimirlo */
