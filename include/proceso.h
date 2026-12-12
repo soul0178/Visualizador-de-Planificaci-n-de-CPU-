@@ -1,5 +1,6 @@
 #ifndef PROCESO_H
 #define PROCESO_H
+#define MAX_PROCESOS 100
 
 typedef enum { NUEVO, LISTO, EJECUCION, BLOQUEADO, TERMINADO } Estado;
 

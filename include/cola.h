@@ -1,0 +1,16 @@
+#ifndef COLA_H
+#define COLA_H
+
+#include "proceso.h"
+
+/* Cola simple: arreglo de punteros a procesos */
+typedef struct {
+    Proceso *items[MAX_PROCESOS];
+    int tam;
+} Cola;
+
+void cola_iniciar(Cola *c);
+int cola_vacia(Cola *c);
+int cola_agregar(Cola *c, Proceso *p);   /* al final. Devuelve 0 si esta llena */
+
+#endif

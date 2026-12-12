@@ -1,14 +1,28 @@
 #include <stdio.h>
 #include "proceso.h"
+#include "cola.h"
 
 int main() {
-    Proceso p;
+    Proceso procs[3];
+    Cola listos;
+    int i;
 
-    proceso_iniciar(&p, 1234, "bash", 0, 5);
+    proceso_iniciar(&procs[0], 100, "firefox", 0, 5);
+    proceso_iniciar(&procs[1], 101, "bash", 1, 2);
+    proceso_iniciar(&procs[2], 102, "gcc", 2, 8);
 
-    printf("pid=%d nombre=%s estado=%s llegada=%d rafaga=%d restante=%d\n",
-           p.pid, p.nombre, proceso_estado_texto(p.estado), p.llegada, p.rafaga, p.restante);
-    printf("inicio=%d fin=%d espera=%d cpu=%d\n", p.inicio, p.fin, p.espera, p.cpu);
-    return 0;  
+    cola_iniciar(&listos);
+    printf("cola vacia? %d\n", cola_vacia(&listos));
+
+    for (i = 0; i < 3; i++) {
+        procs[i].estado = LISTO;
+        cola_agregar(&listos, &procs[i]);
+    }
+
+    printf("cola vacia? %d, tamano %d\n", cola_vacia(&listos), listos.tam);
+    for (i = 0; i < listos.tam; i++) {
+        printf("  posicion %d: pid=%d %s\n", i, listos.items[i]->pid, listos.items[i]->nombre);
+    }
+    return 0;
 }
 
