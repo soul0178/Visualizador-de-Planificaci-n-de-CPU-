@@ -12,4 +12,7 @@ typedef struct {
     int restante;   /* lo que le falta por ejecutar */
 } Proceso;
 
+void proceso_iniciar(Proceso *p, int pid, char *nombre, int llegada, int rafaga);
+char *proceso_estado_texto(Estado e);
+
 #endif

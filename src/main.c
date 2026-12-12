@@ -1,19 +1,16 @@
 #include <stdio.h>
-#include <string.h>
 #include "proceso.h"
 
 int main() {
     Proceso p;
 
-    p.pid = 1234;
-    strcpy(p.nombre, "bash");
-    p.estado = LISTO;
-    p.llegada = 0;
-    p.rafaga = 5;
-    p.restante = 5;
+    proceso_iniciar(&p, 1234, "bash", 0, 5);
 
-    printf("pid=%d nombre=%s estado=%d llegada=%d rafaga=%d restante=%d\n",
-           p.pid, p.nombre, p.estado, p.llegada, p.rafaga, p.restante);
+    printf("pid=%d nombre=%s estado=%s llegada=%d rafaga=%d restante=%d\n",
+           p.pid, p.nombre, proceso_estado_texto(p.estado), p.llegada, p.rafaga, p.restante);
+
+    p.estado = LISTO;
+    printf("ahora el estado es %s\n", proceso_estado_texto(p.estado));
     return 0;
 }
 
