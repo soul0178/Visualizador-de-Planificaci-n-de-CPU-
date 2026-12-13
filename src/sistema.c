@@ -4,13 +4,17 @@
 #include <dirent.h>
 #include "sistema.h"
 
-/* Primera version: rafaga = 3 + segundos de CPU que ya uso el proceso.
-   utime esta en ticks de reloj (100 por segundo), por eso se divide entre 100 */
+/* Rafaga = 3 + cuantas veces se puede dividir utime entre 2 (aprox. log2), maximo 12.
+   Se usa escala logaritmica porque utime varia en ordenes de magnitud:
+   un proceso puede tener 0 y otro 100000. Asi las rafagas quedan repartidas. */
 int sistema_calcular_rafaga(unsigned long utime) {
-    unsigned long segundos = utime / 100;
+    int rafaga = RAFAGA_MIN;
 
-    if (segundos > RAFAGA_MAX - RAFAGA_MIN) return RAFAGA_MAX;
-    return RAFAGA_MIN + segundos;
+    while (utime > 0 && rafaga < RAFAGA_MAX) {
+        utime = utime / 2;
+        rafaga++;
+    }
+    return rafaga;
 }
 
 /* 1 si el texto son solo digitos (las carpetas de procesos en /proc) */
