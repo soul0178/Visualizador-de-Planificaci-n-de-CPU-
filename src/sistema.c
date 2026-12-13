@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include <ctype.h>
 #include <dirent.h>
 #include "sistema.h"
@@ -14,15 +15,17 @@ static int es_numero(char *s) {
     return 1;
 }
 
-/*  lee el stat de cada proceso y lo muestra */
+/* lee el stat de cada proceso y lo muestra */
 int sistema_cargar_procesos(Proceso procs[], int max) {
     DIR *dir;
     struct dirent *entrada;
     FILE *f;
-    char ruta[64];
+    char ruta[300];
     char linea[512];
-    char nombre[64];
+    char nombre[32];
     char estado;
+    char *ini, *fin;
+    int largo;
     int pid;
 
     dir = opendir("/proc");
@@ -30,8 +33,7 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
 
     while ((entrada = readdir(dir)) != NULL) {
         if (!es_numero(entrada->d_name)) continue;
-
-        sprintf(ruta, "/proc/%s/stat", entrada->d_name);
+       	snprintf(ruta, sizeof(ruta), "/proc/%s/stat", entrada->d_name);
         f = fopen(ruta, "r");
         if (f == NULL) continue;    /* el proceso pudo terminar mientras tanto */
         if (fgets(linea, sizeof(linea), f) == NULL) {
@@ -40,7 +42,20 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
         }
         fclose(f);
 
-        sscanf(linea, "%d %s %c", &pid, nombre, &estado);
+        /* El nombre va entre parentesis y puede tener espacios y hasta parentesis.
+           Por eso se busca el primer '(' y el ULTIMO ')' */
+        ini = strchr(linea, '(');
+        fin = strrchr(linea, ')');
+        if (ini == NULL || fin == NULL) continue;
+
+        largo = (int)(fin - ini) - 1;
+        if (largo > 31) largo = 31;
+        strncpy(nombre, ini + 1, largo);
+        nombre[largo] = '\0';
+
+        sscanf(linea, "%d", &pid);
+        sscanf(fin + 2, "%c", &estado);   /* despues de ") " viene el estado */
+
         printf("pid=%d nombre=%s estado=%c\n", pid, nombre, estado);
     }
     closedir(dir);
