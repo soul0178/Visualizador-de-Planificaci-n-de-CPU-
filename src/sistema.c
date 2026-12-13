@@ -26,14 +26,16 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
     char estado;
     char *ini, *fin;
     int largo;
-    int pid;
+    int pid, ppid;
+    unsigned long utime;
 
     dir = opendir("/proc");
     if (dir == NULL) return 0;
 
     while ((entrada = readdir(dir)) != NULL) {
         if (!es_numero(entrada->d_name)) continue;
-       	snprintf(ruta, sizeof(ruta), "/proc/%s/stat", entrada->d_name);
+
+        snprintf(ruta, sizeof(ruta), "/proc/%s/stat", entrada->d_name);
         f = fopen(ruta, "r");
         if (f == NULL) continue;    /* el proceso pudo terminar mientras tanto */
         if (fgets(linea, sizeof(linea), f) == NULL) {
@@ -47,16 +49,20 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
         ini = strchr(linea, '(');
         fin = strrchr(linea, ')');
         if (ini == NULL || fin == NULL) continue;
+        if (fin[1] != ' ') continue;      /* despues del ')' debe venir un espacio */
 
         largo = (int)(fin - ini) - 1;
         if (largo > 31) largo = 31;
         strncpy(nombre, ini + 1, largo);
         nombre[largo] = '\0';
 
-        sscanf(linea, "%d", &pid);
-        sscanf(fin + 2, "%c", &estado);   /* despues de ") " viene el estado */
+        if (sscanf(linea, "%d", &pid) != 1) continue;
 
-        printf("pid=%d nombre=%s estado=%c\n", pid, nombre, estado);
+        /* Despues de ") ": estado, ppid, 9 campos que se saltan, utime */
+        if (sscanf(fin + 2, "%c %d %*s %*s %*s %*s %*s %*s %*s %*s %*s %lu",
+                   &estado, &ppid, &utime) != 3) continue;       
+       	printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu\n",
+               pid, nombre, estado, ppid, utime);
     }
     closedir(dir);
     return 0;
