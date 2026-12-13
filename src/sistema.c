@@ -28,7 +28,7 @@ static int es_numero(char *s) {
     return 1;
 }
 
-/* WIP: lee el stat de cada proceso y lo muestra */
+/* Lee /proc/<pid>/stat de cada proceso y llena el arreglo. Devuelve cuantos cargo */
 int sistema_cargar_procesos(Proceso procs[], int max) {
     DIR *dir;
     struct dirent *entrada;
@@ -40,12 +40,13 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
     char *ini, *fin;
     int largo;
     int pid, ppid;
+    int n = 0;
     unsigned long utime;
 
     dir = opendir("/proc");
     if (dir == NULL) return 0;
 
-    while ((entrada = readdir(dir)) != NULL) {
+    while ((entrada = readdir(dir)) != NULL && n < max) {
         if (!es_numero(entrada->d_name)) continue;
 
         snprintf(ruta, sizeof(ruta), "/proc/%s/stat", entrada->d_name);
@@ -79,9 +80,10 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
            no tienen codigo propio que planificar */
         if (pid == 2 || ppid == 2 || estado == 'Z') continue;
 
-        printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu rafaga=%d\n",
-               pid, nombre, estado, ppid, utime, sistema_calcular_rafaga(utime));
+        /* Todos llegan en el tick 0 como base inicial */
+        proceso_iniciar(&procs[n], pid, nombre, 0, sistema_calcular_rafaga(utime));
+        n++;
     }
     closedir(dir);
-    return 0;
+    return n;
 }
