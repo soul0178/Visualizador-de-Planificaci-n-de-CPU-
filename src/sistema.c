@@ -15,7 +15,7 @@ static int es_numero(char *s) {
     return 1;
 }
 
-/* lee el stat de cada proceso y lo muestra */
+/*  lee el stat de cada proceso y lo muestra */
 int sistema_cargar_procesos(Proceso procs[], int max) {
     DIR *dir;
     struct dirent *entrada;
@@ -60,8 +60,13 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
 
         /* Despues de ") ": estado, ppid, 9 campos que se saltan, utime */
         if (sscanf(fin + 2, "%c %d %*s %*s %*s %*s %*s %*s %*s %*s %*s %lu",
-                   &estado, &ppid, &utime) != 3) continue;       
-       	printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu\n",
+                   &estado, &ppid, &utime) != 3) continue;
+
+        /* Se saltan hilos del kernel (el pid 2 y sus hijos) y zombies:
+           no tienen codigo propio que planificar */
+        if (pid == 2 || ppid == 2 || estado == 'Z') continue;
+
+        printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu\n",
                pid, nombre, estado, ppid, utime);
     }
     closedir(dir);
