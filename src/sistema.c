@@ -4,6 +4,15 @@
 #include <dirent.h>
 #include "sistema.h"
 
+/* Primera version: rafaga = 3 + segundos de CPU que ya uso el proceso.
+   utime esta en ticks de reloj (100 por segundo), por eso se divide entre 100 */
+int sistema_calcular_rafaga(unsigned long utime) {
+    unsigned long segundos = utime / 100;
+
+    if (segundos > RAFAGA_MAX - RAFAGA_MIN) return RAFAGA_MAX;
+    return RAFAGA_MIN + segundos;
+}
+
 /* 1 si el texto son solo digitos (las carpetas de procesos en /proc) */
 static int es_numero(char *s) {
     int i;
@@ -15,7 +24,7 @@ static int es_numero(char *s) {
     return 1;
 }
 
-/*  lee el stat de cada proceso y lo muestra */
+/* WIP: lee el stat de cada proceso y lo muestra */
 int sistema_cargar_procesos(Proceso procs[], int max) {
     DIR *dir;
     struct dirent *entrada;
@@ -66,8 +75,8 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
            no tienen codigo propio que planificar */
         if (pid == 2 || ppid == 2 || estado == 'Z') continue;
 
-        printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu\n",
-               pid, nombre, estado, ppid, utime);
+        printf("pid=%d nombre=%s estado=%c ppid=%d utime=%lu rafaga=%d\n",
+               pid, nombre, estado, ppid, utime, sistema_calcular_rafaga(utime));
     }
     closedir(dir);
     return 0;
