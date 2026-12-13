@@ -18,14 +18,22 @@ int main() {
         cola_agregar(&listos, &procs[i]);
     }
 
-    printf("tamano %d\n", listos.tam);
-    while (!cola_vacia(&listos)) {
-        p = cola_sacar(&listos);
-        printf("saque %s, quedan %d\n", p->nombre, listos.tam);
+    printf("Cola con %d procesos:\n", listos.tam);
+    for (i = 0; i < listos.tam; i++) {
+        p = cola_obtener(&listos, i);
+        printf("  pos %d: pid=%d %s rafaga=%d\n", i, p->pid, p->nombre, p->rafaga);
     }
 
+    p = cola_sacar_pos(&listos, 1);
+    printf("saque la posicion 1: %s\n", p->nombre);
+
+    p = cola_obtener(&listos, 5);
+    printf("cola_obtener(5) es NULL? %d\n", p == NULL);
+
     p = cola_sacar(&listos);
-    printf("sacar de cola vacia devuelve NULL? %d\n", p == NULL);
+    printf("saque el primero: %s\n", p->nombre);
+
+    p = cola_obtener(&listos, 0);
+    printf("quedan %d, el que queda es %s\n", listos.tam, p->nombre);
     return 0;
 }
-
