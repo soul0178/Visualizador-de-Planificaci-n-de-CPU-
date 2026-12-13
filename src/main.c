@@ -1,28 +1,24 @@
 #include <stdio.h>
 #include "proceso.h"
 #include "cola.h"
-#include "sistema.h"
+#include "planificador.h"
 
 int main() {
-    Proceso procs[MAX_PROCESOS];
-    Cola listos;
-    Proceso *p;
-    int n, i;
+    Planificador pl;
+    int i;
 
-    n = sistema_cargar_procesos(procs, MAX_CARGA);
-    printf("Se cargaron %d procesos reales\n\n", n);
-
-    cola_iniciar(&listos);
-    for (i = 0; i < n; i++) {
-        procs[i].estado = LISTO;
-        cola_agregar(&listos, &procs[i]);
+    cola_iniciar(&pl.listos);
+    for (i = 0; i < NUM_CPUS; i++) {
+        pl.cpu[i] = NULL;
     }
+    pl.tiempo = 0;
+    pl.quantum = 2;
 
-    printf("%-8s %-20s %-8s %-8s %-10s\n", "PID", "NOMBRE", "LLEGADA", "RAFAGA", "ESTADO");
-    for (i = 0; i < listos.tam; i++) {
-        p = cola_obtener(&listos, i);
-        printf("%-8d %-20s %-8d %-8d %-10s\n", p->pid, p->nombre, p->llegada,
-               p->rafaga, proceso_estado_texto(p->estado));
+    for (i = 0; i < NUM_CPUS; i++) {
+        if (pl.cpu[i] == NULL) printf("CPU%d: libre\n", i);
+        else printf("CPU%d: pid %d\n", i, pl.cpu[i]->pid);
     }
+    printf("cola vacia? %d\n", cola_vacia(&pl.listos));
+    printf("tiempo=%d quantum=%d\n", pl.tiempo, pl.quantum);
     return 0;
 }
