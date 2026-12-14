@@ -22,3 +22,23 @@ int planificador_agregar(Planificador *pl, Proceso *p) {
     pl->total++;
     return 1;
 }
+
+/* Paso 1: los procesos NUEVOS cuyo tiempo de llegada ya paso pasan a LISTO */
+static void paso_llegadas(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    for (i = 0; i < pl->total; i++) {
+        p = pl->procs[i];
+        if (p->estado == NUEVO && p->llegada <= pl->tiempo) {
+            p->estado = LISTO;
+            cola_agregar(&pl->listos, p);
+        }
+    }
+}
+
+/* WIP: por ahora un tick solo maneja las llegadas */
+void planificador_tick(Planificador *pl) {
+    paso_llegadas(pl);
+    pl->tiempo++;
+}

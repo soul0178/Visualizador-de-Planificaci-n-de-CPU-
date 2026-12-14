@@ -1,31 +1,37 @@
 #include <stdio.h>
 #include "proceso.h"
 #include "cola.h"
-#include "sistema.h"
 #include "planificador.h"
 
 int main() {
-    Proceso procs[MAX_PROCESOS];
+    Proceso procs[4];
     Planificador pl;
-    int n, i;
+    int i, j;
 
-    n = sistema_cargar_procesos(procs, MAX_CARGA);
+    proceso_iniciar(&procs[0], 1, "A", 0, 3);
+    proceso_iniciar(&procs[1], 2, "B", 0, 3);
+    proceso_iniciar(&procs[2], 3, "C", 2, 3);
+    proceso_iniciar(&procs[3], 4, "D", 3, 3);
 
     planificador_iniciar(&pl, 2);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < 4; i++) {
         planificador_agregar(&pl, &procs[i]);
     }
 
-    printf("cargados=%d registrados=%d\n", n, pl.total);
-    printf("tiempo=%d quantum=%d cola vacia? %d\n", pl.tiempo, pl.quantum, cola_vacia(&pl.listos));
-    for (i = 0; i < NUM_CPUS; i++) {
-        printf("CPU%d: %s\n", i, pl.cpu[i] == NULL ? "libre" : "ocupada");
+    for (i = 0; i < 5; i++) {
+        printf("tick %d: ", pl.tiempo);
+        planificador_tick(&pl);
+        printf("cola=[");
+        for (j = 0; j < pl.listos.tam; j++) {
+            printf("%s%s", j > 0 ? " " : "", cola_obtener(&pl.listos, j)->nombre);
+        }
+        printf("]\n");
     }
 
-    printf("\nRegistrados (estado inicial):\n");
-    for (i = 0; i < pl.total; i++) {
-        printf("  pid=%d %s estado=%s\n", pl.procs[i]->pid, pl.procs[i]->nombre,
-               proceso_estado_texto(pl.procs[i]->estado));
+    printf("\nestados finales:\n");
+    for (i = 0; i < 4; i++) {
+        printf("  %s llegada=%d estado=%s\n", procs[i].nombre, procs[i].llegada,
+               proceso_estado_texto(procs[i].estado));
     }
     return 0;
 }
