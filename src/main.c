@@ -43,6 +43,15 @@ void correr(int n, int rafaga, int quantum, int ticks) {
            pl.ocupada[0], pl.ocupada[1], pl.ocupada[2], pl.ocupada[3]);
     printf("cambios de contexto:   %d %d %d %d\n\n",
            pl.cambios[0], pl.cambios[1], pl.cambios[2], pl.cambios[3]);
+
+    printf("%-4s %-7s %-4s %-7s %-8s %-8s\n", "PROC", "RAFAGA", "FIN", "ESPERA", "RETORNO", "ESP+RAF");
+    for (i = 0; i < n; i++) {
+        printf("%-4s %-7d %-4d %-7d %-8d %-8d %s\n", procs[i].nombre, procs[i].rafaga,
+               procs[i].fin, procs[i].espera, procs[i].fin - procs[i].llegada,
+               procs[i].espera + procs[i].rafaga,
+               procs[i].fin - procs[i].llegada == procs[i].espera + procs[i].rafaga ? "ok" : "MAL");
+    }
+    printf("\n");
 }
 
 int main() {

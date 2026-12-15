@@ -39,7 +39,16 @@ static void paso_llegadas(Planificador *pl) {
     }
 }
 
-/* Paso 2: cada CPU libre toma al primero de la cola global */
+/* Paso 2: los procesos que estan en la cola de listos esperan 1 tick */
+static void paso_espera(Planificador *pl) {
+    int i;
+
+    for (i = 0; i < pl->listos.tam; i++) {
+        cola_obtener(&pl->listos, i)->espera++;
+    }
+}
+
+/* Paso 3: cada CPU libre toma al primero de la cola global */
 static void paso_asignar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -58,7 +67,7 @@ static void paso_asignar(Planificador *pl) {
     }
 }
 
-/* Paso 3: cada CPU ocupada ejecuta 1 unidad de su proceso */
+/* Paso 4: cada CPU ocupada ejecuta 1 unidad de su proceso */
 static void paso_ejecutar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -73,7 +82,7 @@ static void paso_ejecutar(Planificador *pl) {
     }
 }
 
-/* Paso 4: liberar las CPUs de los que terminaron o gastaron su quantum */
+/* Paso 5: liberar las CPUs de los que terminaron o gastaron su quantum */
 static void paso_liberar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -103,9 +112,10 @@ static void paso_liberar(Planificador *pl) {
     }
 }
 
-/* Un tick: llegadas, asignar, ejecutar y liberar */
+/* Un tick: llegadas, espera, asignar, ejecutar y liberar */
 void planificador_tick(Planificador *pl) {
     paso_llegadas(pl);
+    paso_espera(pl);
     paso_asignar(pl);
     paso_ejecutar(pl);
     paso_liberar(pl);
