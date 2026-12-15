@@ -71,10 +71,29 @@ static void paso_ejecutar(Planificador *pl) {
     }
 }
 
-/* WIP: llegadas, asignar y ejecutar, pero nadie libera la CPU al terminar */
+/* Paso 4: los procesos que terminaron dejan libre su CPU */
+static void paso_liberar(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    for (i = 0; i < NUM_CPUS; i++) {
+        p = pl->cpu[i];
+        if (p == NULL) continue;
+
+        if (p->restante == 0) {
+            p->estado = TERMINADO;
+            p->fin = pl->tiempo + 1;   /* termina al final de este tick */
+            p->cpu = -1;
+            pl->cpu[i] = NULL;
+        }
+    }
+}
+
+/* Un tick: llegadas, asignar, ejecutar y liberar */
 void planificador_tick(Planificador *pl) {
     paso_llegadas(pl);
     paso_asignar(pl);
     paso_ejecutar(pl);
+    paso_liberar(pl);
     pl->tiempo++;
 }
