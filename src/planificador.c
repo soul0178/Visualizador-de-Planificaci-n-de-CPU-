@@ -88,12 +88,17 @@ static void paso_liberar(Planificador *pl) {
             p->cpu = -1;
             pl->cpu[i] = NULL;
         } else if (p->quantum_usado >= pl->quantum) {
-            /* Round Robin: se acabo el quantum, vuelve al final de la cola */
-            p->estado = LISTO;
-            p->cpu = -1;
-            p->quantum_usado = 0;
-            cola_agregar(&pl->listos, p);
-            pl->cpu[i] = NULL;
+            if (cola_vacia(&pl->listos)) {
+                /* nadie espera: sigue en su CPU, sin cambio de contexto */
+                p->quantum_usado = 0;
+            } else {
+                /* Round Robin: se acabo el quantum, vuelve al final de la cola */
+                p->estado = LISTO;
+                p->cpu = -1;
+                p->quantum_usado = 0;
+                cola_agregar(&pl->listos, p);
+                pl->cpu[i] = NULL;
+            }
         }
     }
 }
