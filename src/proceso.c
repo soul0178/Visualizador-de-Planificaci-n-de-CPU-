@@ -14,6 +14,7 @@ void proceso_iniciar(Proceso *p, int pid, char *nombre, int llegada, int rafaga)
     p->fin = -1;
     p->espera = 0;
     p->cpu = -1;
+    p->quantum_usado = 0;
 }
 
 /* Devuelve el nombre del estado para imprimirlo */

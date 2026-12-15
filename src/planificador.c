@@ -51,6 +51,7 @@ static void paso_asignar(Planificador *pl) {
         p = cola_sacar(&pl->listos);
         p->estado = EJECUCION;
         p->cpu = i;
+        p->quantum_usado = 0;                  /* empieza un quantum nuevo */
         if (p->inicio == -1) p->inicio = pl->tiempo;   /* solo la primera vez */
         pl->cpu[i] = p;
         pl->cambios[i]++;
@@ -67,11 +68,12 @@ static void paso_ejecutar(Planificador *pl) {
         if (p == NULL) continue;       /* CPU libre: no hace nada */
 
         p->restante--;
+        p->quantum_usado++;
         pl->ocupada[i]++;
     }
 }
 
-/* Paso 4: los procesos que terminaron dejan libre su CPU */
+/* Paso 4: liberar las CPUs de los que terminaron o gastaron su quantum */
 static void paso_liberar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -84,6 +86,13 @@ static void paso_liberar(Planificador *pl) {
             p->estado = TERMINADO;
             p->fin = pl->tiempo + 1;   /* termina al final de este tick */
             p->cpu = -1;
+            pl->cpu[i] = NULL;
+        } else if (p->quantum_usado >= pl->quantum) {
+            /* Round Robin: se acabo el quantum, vuelve al final de la cola */
+            p->estado = LISTO;
+            p->cpu = -1;
+            p->quantum_usado = 0;
+            cola_agregar(&pl->listos, p);
             pl->cpu[i] = NULL;
         }
     }

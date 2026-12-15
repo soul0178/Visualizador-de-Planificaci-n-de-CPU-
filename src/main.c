@@ -3,23 +3,26 @@
 #include "cola.h"
 #include "planificador.h"
 
-int main() {
-    Proceso procs[6];
+/* Corre n procesos iguales (llegada 0) durante 'ticks' ticks */
+void correr(int n, int rafaga, int quantum, int ticks) {
+    Proceso procs[MAX_PROCESOS];
     Planificador pl;
-    char *nombres[6] = {"A", "B", "C", "D", "E", "F"};
-    int llegadas[6] = {0, 0, 0, 0, 0, 2};
+    char nombre[2];
     int i, j;
 
-    for (i = 0; i < 6; i++) {
-        proceso_iniciar(&procs[i], i + 1, nombres[i], llegadas[i], 3);
+    for (i = 0; i < n; i++) {
+        nombre[0] = 'A' + i;
+        nombre[1] = '\0';
+        proceso_iniciar(&procs[i], i + 1, nombre, 0, rafaga);
     }
 
-    planificador_iniciar(&pl, 2);
-    for (i = 0; i < 6; i++) {
+    planificador_iniciar(&pl, quantum);
+    for (i = 0; i < n; i++) {
         planificador_agregar(&pl, &procs[i]);
     }
 
-    for (i = 0; i < 6; i++) {
+    printf("--- %d procesos, rafaga %d, quantum %d ---\n", n, rafaga, quantum);
+    for (i = 0; i < ticks; i++) {
         printf("tick %d: ", pl.tiempo);
         planificador_tick(&pl);
 
@@ -36,16 +39,14 @@ int main() {
         printf("]\n");
     }
 
-    printf("\nticks ocupada por CPU: %d %d %d %d\n",
+    printf("ticks ocupada por CPU: %d %d %d %d\n",
            pl.ocupada[0], pl.ocupada[1], pl.ocupada[2], pl.ocupada[3]);
-    printf("cambios de contexto:   %d %d %d %d\n",
+    printf("cambios de contexto:   %d %d %d %d\n\n",
            pl.cambios[0], pl.cambios[1], pl.cambios[2], pl.cambios[3]);
+}
 
-    printf("\n%-4s %-10s %-7s %-7s %-4s\n", "PROC", "ESTADO", "LLEGADA", "INICIO", "FIN");
-    for (i = 0; i < 6; i++) {
-        printf("%-4s %-10s %-7d %-7d %-4d\n", procs[i].nombre,
-               proceso_estado_texto(procs[i].estado), procs[i].llegada,
-               procs[i].inicio, procs[i].fin);
-    }
+int main() {
+    correr(6, 4, 2, 6);
+    correr(2, 5, 2, 5);
     return 0;
 }
