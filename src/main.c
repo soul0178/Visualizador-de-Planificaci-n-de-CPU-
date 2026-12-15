@@ -25,7 +25,9 @@ int main() {
 
         printf("CPU=[");
         for (j = 0; j < NUM_CPUS; j++) {
-            printf("%s%s", j > 0 ? " " : "", pl.cpu[j] == NULL ? "-" : pl.cpu[j]->nombre);
+            if (j > 0) printf(" ");
+            if (pl.cpu[j] == NULL) printf("-");
+            else printf("%s(%d)", pl.cpu[j]->nombre, pl.cpu[j]->restante);
         }
         printf("] cola=[");
         for (j = 0; j < pl.listos.tam; j++) {
@@ -34,11 +36,7 @@ int main() {
         printf("]\n");
     }
 
-    printf("\ncambios de contexto por CPU: %d %d %d %d\n",
-           pl.cambios[0], pl.cambios[1], pl.cambios[2], pl.cambios[3]);
-    for (i = 0; i < 6; i++) {
-        printf("  %s estado=%s cpu=%d inicio=%d\n", procs[i].nombre,
-               proceso_estado_texto(procs[i].estado), procs[i].cpu, procs[i].inicio);
-    }
+    printf("\nticks ocupada por CPU: %d %d %d %d\n",
+           pl.ocupada[0], pl.ocupada[1], pl.ocupada[2], pl.ocupada[3]);
     return 0;
 }

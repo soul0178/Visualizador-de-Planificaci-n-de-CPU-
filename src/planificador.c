@@ -11,6 +11,7 @@ void planificador_iniciar(Planificador *pl, int quantum) {
     cola_iniciar(&pl->listos);
     for (i = 0; i < NUM_CPUS; i++) {
         pl->cpu[i] = NULL;
+        pl->ocupada[i] = 0;
         pl->cambios[i] = 0;
     }
 }
@@ -56,9 +57,24 @@ static void paso_asignar(Planificador *pl) {
     }
 }
 
-/* WIP: por ahora un tick maneja llegadas y asigna CPUs, pero nadie ejecuta */
+/* Paso 3: cada CPU ocupada ejecuta 1 unidad de su proceso */
+static void paso_ejecutar(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    for (i = 0; i < NUM_CPUS; i++) {
+        p = pl->cpu[i];
+        if (p == NULL) continue;       /* CPU libre: no hace nada */
+
+        p->restante--;
+        pl->ocupada[i]++;
+    }
+}
+
+/* WIP: llegadas, asignar y ejecutar, pero nadie libera la CPU al terminar */
 void planificador_tick(Planificador *pl) {
     paso_llegadas(pl);
     paso_asignar(pl);
+    paso_ejecutar(pl);
     pl->tiempo++;
 }

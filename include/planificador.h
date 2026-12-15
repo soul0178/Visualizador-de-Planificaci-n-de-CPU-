@@ -13,6 +13,7 @@ typedef struct {
     Proceso *cpu[NUM_CPUS];         /* proceso en cada CPU (NULL = libre) */
     int tiempo;                     /* tick actual */
     int quantum;                    /* quantum de Round Robin */
+    int ocupada[NUM_CPUS];          /* ticks que cada CPU estuvo trabajando */
     int cambios[NUM_CPUS];          /* cambios de contexto por CPU */
 } Planificador;
 
