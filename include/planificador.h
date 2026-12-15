@@ -13,10 +13,11 @@ typedef struct {
     Proceso *cpu[NUM_CPUS];         /* proceso en cada CPU (NULL = libre) */
     int tiempo;                     /* tick actual */
     int quantum;                    /* quantum de Round Robin */
+    int cambios[NUM_CPUS];          /* cambios de contexto por CPU */
 } Planificador;
 
 void planificador_iniciar(Planificador *pl, int quantum);
 int planificador_agregar(Planificador *pl, Proceso *p);   /* 0 si ya no caben */
 void planificador_tick(Planificador *pl);                 /* avanza 1 tick */
-							  
+
 #endif
