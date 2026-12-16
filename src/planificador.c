@@ -53,9 +53,17 @@ static void paso_llegadas(Planificador *pl) {
     }
 }
 
+/* SJF: devuelve 1 si el proceso a debe ir antes que el proceso b.
+   Criterio: menor rafaga, luego menor llegada, luego menor pid */
+static int va_antes(Proceso *a, Proceso *b) {
+    if (a->rafaga != b->rafaga) return a->rafaga < b->rafaga;
+    if (a->llegada != b->llegada) return a->llegada < b->llegada;
+    return a->pid < b->pid;
+}
+
 /* Decide a quien le toca la CPU:
    Round Robin -> el primero de la cola
-   SJF         -> el de menor rafaga (WIP: en un empate se queda con el primero que encontro) */
+   SJF         -> el mejor segun va_antes */
 static Proceso *elegir_siguiente(Planificador *pl) {
     int i;
     int mejor = 0;
@@ -63,7 +71,7 @@ static Proceso *elegir_siguiente(Planificador *pl) {
     if (pl->algoritmo == ALG_RR) return cola_sacar(&pl->listos);
 
     for (i = 1; i < pl->listos.tam; i++) {
-        if (cola_obtener(&pl->listos, i)->rafaga < cola_obtener(&pl->listos, mejor)->rafaga) {
+        if (va_antes(cola_obtener(&pl->listos, i), cola_obtener(&pl->listos, mejor))) {
             mejor = i;
         }
     }

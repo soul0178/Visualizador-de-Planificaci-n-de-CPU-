@@ -93,8 +93,34 @@ void correr(int algoritmo, int quantum) {
     else printf("verificacion: %d fallas\n\n", fallas);
 }
 
+/* 5 procesos con la misma rafaga y la misma llegada, registrados en orden de pid
+   descendente: asi el empate se tiene que resolver con una regla explicita */
+void prueba_desempate() {
+    Proceso procs[5];
+    Planificador pl;
+    int pids[5] = {50, 40, 30, 20, 10};
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        proceso_iniciar(&procs[i], pids[i], "empate", 0, 3);
+    }
+    planificador_iniciar(&pl, ALG_SJF, 2);
+    for (i = 0; i < 5; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    planificador_tick(&pl);
+
+    printf("--- prueba de desempate (SJF, 5 procesos iguales, tick 0) ---\n");
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("CPU%d ejecuta el pid %d\n", i, pl.linea[i][0]);
+    }
+    printf("\n");
+}
+
 int main() {
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
+    prueba_desempate();
     return 0;
 }
