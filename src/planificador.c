@@ -86,10 +86,10 @@ static Proceso *elegir_siguiente(Planificador *pl) {
     int i;
     int mejor = 0;
 
-    if (pl->algoritmo == ALG_RR) return cola_sacar(&pl->listos);
+    if (pl->algoritmo == ALG_RR) return cola_sacar(&pl->listos); /* RR */
 
-    for (i = 1; i < pl->listos.tam; i++) {
-        if (va_antes(cola_obtener(&pl->listos, i), cola_obtener(&pl->listos, mejor))) {
+    for (i = 1; i < pl->listos.tam; i++) { 
+        if (va_antes(cola_obtener(&pl->listos, i), cola_obtener(&pl->listos, mejor))) { /* SJF */
             mejor = i;
         }
     }
