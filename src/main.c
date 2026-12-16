@@ -1,10 +1,15 @@
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "interfaz.h"
 #include "proceso.h"
 #include "cola.h"
 #include "planificador.h"
 #include "metricas.h"
+#include "sistema.h"
+
+Proceso procs[MAX_PROCESOS];
+Planificador pl;
 
 /* Comprueba las igualdades que deben cumplirse siempre.
    Devuelve cuantas fallan (0 = todo bien) */
@@ -320,11 +325,20 @@ void prueba_metricas() {
     printf("\n");
 }
 
-/* Prueba de la interfaz: un tick por cada Enter, q para salir */
-void demo_interfaz() {
-    Proceso procs[7];
-    Planificador pl;
-    char linea[100];
+/* Pide un numero por teclado. Si el usuario solo da Enter, devuelve 'defecto' */
+int leer_numero(char *pregunta, int defecto) {
+    char linea[64];
+    int n;
+
+    printf("%s [%d]: ", pregunta, defecto);
+    fflush(stdout);
+    if (fgets(linea, sizeof(linea), stdin) == NULL) return defecto;
+    if (sscanf(linea, "%d", &n) != 1 || n <= 0) return defecto;
+    return n;
+}
+
+/* Procesos fijos para probar sin depender de /proc (se usa con: ./visualizador demo) */
+int cargar_demo() {
     int rafagas[7] = {5, 3, 8, 2, 6, 4, 4};
     int llegadas[7] = {0, 0, 0, 0, 0, 0, 3};
     int i;
@@ -332,30 +346,13 @@ void demo_interfaz() {
     for (i = 0; i < 7; i++) {
         proceso_iniciar(&procs[i], i + 1, "demo", llegadas[i], rafagas[i]);
     }
-    planificador_iniciar(&pl, ALG_RR, 2);
-    for (i = 0; i < 7; i++) {
-        planificador_agregar(&pl, &procs[i]);
-    }
-
-    while (1) {
-        interfaz_dibujar(&pl, planificador_terminado(&pl) ? "Todos los procesos terminaron" : "");
-        printf("[Enter] 1 tick | q: salir > ");
-        fflush(stdout);
-        if (fgets(linea, sizeof(linea), stdin) == NULL) break;
-        if (linea[0] == 'q') break;
-        if (!planificador_terminado(&pl)) planificador_tick(&pl);
-    }
+    return 7;
 }
 
-int main(int argc, char *argv[]) {
+/* Todas las pruebas de los commits anteriores (se corren con: ./visualizador pruebas) */
+void correr_pruebas() {
     int quantums[5] = {1, 2, 4, 8, 20};
     int i;
-
-    /* Sin argumentos: la interfaz. Con "pruebas": todas las pruebas de los commits anteriores */
-    if (argc < 2 || strcmp(argv[1], "pruebas") != 0) {
-        demo_interfaz();
-        return 0;
-    }
 
     prueba_bloqueo();
     prueba_bloqueo_cola();
@@ -370,5 +367,69 @@ int main(int argc, char *argv[]) {
         comparar(ALG_RR, quantums[i]);
     }
     comparar(ALG_SJF, 0);
+}
+
+int main(int argc, char *argv[]) {
+    char linea[100];
+    char mensaje[200] = "";
+    int n, i, k, pid, ticks, alg, quantum = 2;
+
+    if (argc > 1 && strcmp(argv[1], "pruebas") == 0) {
+        correr_pruebas();
+        return 0;
+    }
+
+    alg = leer_numero("Algoritmo (1 = Round Robin, 2 = SJF)", 1);
+    if (alg != ALG_SJF) {
+        alg = ALG_RR;
+        quantum = leer_numero("Quantum", 2);
+    }
+
+    if (argc > 1 && strcmp(argv[1], "demo") == 0) n = cargar_demo();
+    else n = sistema_cargar_procesos(procs, MAX_CARGA);
+
+    if (n == 0) {
+        printf("No se cargo ningun proceso. Se pudo leer /proc?\n");
+        return 1;
+    }
+
+    planificador_iniciar(&pl, alg, quantum);
+    for (i = 0; i < n; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    while (1) {
+        interfaz_dibujar(&pl, mensaje);
+        strcpy(mensaje, "");
+        printf("[Enter] tick | a: 10 ticks | b PID [N]: bloquear N ticks | q: salir > ");
+        fflush(stdout);
+        if (fgets(linea, sizeof(linea), stdin) == NULL) break;
+
+        if (linea[0] == 'q') {
+            break;
+        } else if (linea[0] == 'b') {
+            k = sscanf(linea, "b %d %d", &pid, &ticks);
+            if (k < 1) {
+                strcpy(mensaje, "Uso: b PID [ticks]");
+            } else {
+                if (k < 2) ticks = 3;
+                if (planificador_bloquear(&pl, pid, ticks)) sprintf(mensaje, "Proceso %d bloqueado %d ticks", pid, ticks);
+                else sprintf(mensaje, "No se pudo bloquear el pid %d", pid);
+            }
+        } else if (planificador_terminado(&pl)) {
+            strcpy(mensaje, "Todos los procesos terminaron. Usa q para salir.");
+        } else if (pl.tiempo >= MAX_TICKS) {
+            strcpy(mensaje, "Se alcanzo el limite de ticks.");
+        } else if (linea[0] == 'a') {
+            for (k = 0; k < 10 && !planificador_terminado(&pl); k++) {
+                planificador_tick(&pl);
+                interfaz_dibujar(&pl, "Avanzando...");
+                usleep(300000);
+            }
+        } else {
+            planificador_tick(&pl);
+        }
+    }
     return 0;
 }
+
