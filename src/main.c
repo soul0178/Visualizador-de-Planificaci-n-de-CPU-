@@ -127,9 +127,55 @@ void prueba_desempate() {
     printf("\n");
 }
 
+/* 12 procesos, todos llegan en el tick 0, mas procesos que CPUs: aqui se nota la diferencia
+   entre algoritmos. Imprime los promedios de espera, retorno y respuesta */
+void comparar(int algoritmo, int quantum) {
+    Proceso procs[12];
+    Planificador pl;
+    int rafagas[12] = {12, 3, 9, 2, 7, 11, 4, 8, 3, 10, 5, 6};
+    int i, cambios = 0;
+    float suma_espera = 0, suma_retorno = 0, suma_respuesta = 0;
+
+    for (i = 0; i < 12; i++) {
+        proceso_iniciar(&procs[i], i + 1, "carga", 0, rafagas[i]);
+    }
+    planificador_iniciar(&pl, algoritmo, quantum);
+    for (i = 0; i < 12; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    while (!planificador_terminado(&pl) && pl.tiempo < MAX_TICKS) {
+        planificador_tick(&pl);
+    }
+
+    for (i = 0; i < 12; i++) {
+        suma_espera += procs[i].espera;
+        suma_retorno += procs[i].fin - procs[i].llegada;
+        suma_respuesta += procs[i].inicio - procs[i].llegada;
+    }
+    for (i = 0; i < NUM_CPUS; i++) {
+        cambios += pl.cambios[i];
+    }
+
+    if (algoritmo == ALG_RR) printf("RR  quantum %-2d ", quantum);
+    else printf("SJF            ");
+    printf("espera %5.2f  retorno %5.2f  respuesta %5.2f  cambios %3d  fin %2d  verificacion %s\n",
+           suma_espera / 12, suma_retorno / 12, suma_respuesta / 12, cambios, pl.tiempo,
+           verificar(&pl, procs, 12) == 0 ? "OK" : "FALLA");
+}
+
 int main() {
+    int quantums[5] = {1, 2, 4, 8, 20};
+    int i;
+
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();
+
+    printf("--- 12 procesos, todos llegan en el tick 0 ---\n");
+    for (i = 0; i < 5; i++) {
+        comparar(ALG_RR, quantums[i]);
+    }
+    comparar(ALG_SJF, 0);
     return 0;
 }
