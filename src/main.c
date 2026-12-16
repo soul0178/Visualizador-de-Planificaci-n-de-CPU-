@@ -7,7 +7,7 @@
    Devuelve cuantas fallan (0 = todo bien) */
 int verificar(Planificador *pl, Proceso procs[], int n) {
     int i, t, celdas;
-    int suma_ocupada = 0, suma_rafagas = 0;
+    int suma_ocupada = 0, suma_rafagas = 0, suma_cambios = 0;
     int fallas = 0;
 
     /* 1. La CPU usada en total es igual al trabajo total pedido */
@@ -39,6 +39,15 @@ int verificar(Planificador *pl, Proceso procs[], int n) {
             fallas++;
         } else if (procs[i].fin - procs[i].llegada != procs[i].espera + procs[i].rafaga) {
             printf("FALLA: proceso %d, retorno != espera + rafaga\n", procs[i].pid);
+            fallas++;
+        }
+    }
+
+    /* 5. SJF no apropiativo: sin bloqueos, cada proceso toma una CPU una sola vez */
+    if (pl->algoritmo == ALG_SJF) {
+        for (i = 0; i < NUM_CPUS; i++) suma_cambios += pl->cambios[i];
+        if (suma_cambios != n) {
+            printf("FALLA: SJF hizo %d cambios de contexto para %d procesos\n", suma_cambios, n);
             fallas++;
         }
     }
@@ -118,40 +127,9 @@ void prueba_desempate() {
     printf("\n");
 }
 
-/* Un proceso que vuelve a la cola con trabajo hecho: el pid 1 tiene rafaga 6 pero
-   ya ejecuto 2 ticks (le quedan 4). El pid 6 tiene rafaga 5 y llega en el tick 2.
-   En el tick 2 el pid 1 y el pid 6 compiten por la ultima CPU */
-void prueba_restante() {
-    Proceso procs[6];
-    Planificador pl;
-    int pids[6] = {1, 2, 3, 4, 5, 6};
-    int rafagas[6] = {6, 3, 3, 3, 9, 5};
-    int llegadas[6] = {0, 0, 0, 0, 0, 2};
-    int i;
-
-    for (i = 0; i < 6; i++) {
-        proceso_iniciar(&procs[i], pids[i], "x", llegadas[i], rafagas[i]);
-    }
-    planificador_iniciar(&pl, ALG_SJF, 2);
-    for (i = 0; i < 6; i++) {
-        planificador_agregar(&pl, &procs[i]);
-    }
-
-    for (i = 0; i < 3; i++) {
-        planificador_tick(&pl);
-    }
-
-    printf("--- prueba rafaga contra restante (SJF, tick 2) ---\n");
-    for (i = 0; i < NUM_CPUS; i++) {
-        printf("CPU%d ejecuta el pid %d\n", i, pl.linea[i][2]);
-    }
-    printf("\n");
-}
-
 int main() {
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();
-    prueba_restante();
     return 0;
 }

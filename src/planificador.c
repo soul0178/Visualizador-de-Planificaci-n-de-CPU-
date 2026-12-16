@@ -125,7 +125,8 @@ static void paso_ejecutar(Planificador *pl) {
     }
 }
 
-/* Paso 5: liberar las CPUs de los que terminaron o gastaron su quantum */
+/* Paso 5: liberar las CPUs de los que terminaron. Solo Round Robin ademas expulsa
+   por quantum: SJF es no apropiativo, nadie le quita la CPU a un proceso hasta que termina */
 static void paso_liberar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -139,7 +140,7 @@ static void paso_liberar(Planificador *pl) {
             p->fin = pl->tiempo + 1;   /* termina al final de este tick */
             p->cpu = -1;
             pl->cpu[i] = NULL;
-        } else if (p->quantum_usado >= pl->quantum) {
+       	} else if (pl->algoritmo == ALG_RR && p->quantum_usado >= pl->quantum) {
             if (cola_vacia(&pl->listos)) {
                 /* nadie espera: sigue en su CPU, sin cambio de contexto */
                 p->quantum_usado = 0;
