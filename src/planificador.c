@@ -54,9 +54,9 @@ static void paso_llegadas(Planificador *pl) {
 }
 
 /* SJF: devuelve 1 si el proceso a debe ir antes que el proceso b.
-   Criterio: menor rafaga, luego menor llegada, luego menor pid */
+   Criterio: menor tiempo restante, luego menor llegada, luego menor pid */
 static int va_antes(Proceso *a, Proceso *b) {
-    if (a->rafaga != b->rafaga) return a->rafaga < b->rafaga;
+    if (a->restante != b->restante) return a->restante < b->restante;
     if (a->llegada != b->llegada) return a->llegada < b->llegada;
     return a->pid < b->pid;
 }
