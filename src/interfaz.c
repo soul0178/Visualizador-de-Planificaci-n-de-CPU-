@@ -6,6 +6,9 @@
 #define NEGRITA  "\033[1m"
 #define GRIS     "\033[90m"
 #define VERDE    "\033[32m"
+#define AMARILLO "\033[33m"
+
+#define COLUMNAS_LINEA 12   /* cuantos ticks se ven en la linea de tiempo */
 
 static void dibujar_cpus(Planificador *pl) {
     int i;
@@ -27,7 +30,48 @@ static void dibujar_cpus(Planificador *pl) {
     }
 }
 
-/* WIP: por ahora solo dibuja el titulo y las CPUs */
+static void dibujar_cola(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    printf(NEGRITA "Cola de listos (global)" RESET " pid(restante)\n  ");
+    if (cola_vacia(&pl->listos)) printf(GRIS "(vacia)" RESET);
+    for (i = 0; i < pl->listos.tam; i++) {
+        p = cola_obtener(&pl->listos, i);
+        printf(AMARILLO "%d(%d)" RESET, p->pid, p->restante);
+        if (i < pl->listos.tam - 1) printf(" -> ");
+    }
+    printf("\n");
+}
+
+/* Muestra los ultimos ticks. Cada pid tiene un color fijo para seguirlo con la vista */
+static void dibujar_linea(Planificador *pl) {
+    int i, t;
+    int fin = pl->tiempo;
+    int inicio;
+    int pid;
+
+    if (fin > MAX_TICKS) fin = MAX_TICKS;      /* la tabla solo guarda MAX_TICKS columnas */
+    inicio = fin - COLUMNAS_LINEA;
+    if (inicio < 0) inicio = 0;
+
+    printf(NEGRITA "Linea de tiempo" RESET " (ultimos %d ticks)\n", COLUMNAS_LINEA);
+    printf("  tick ");
+    for (t = inicio; t < fin; t++) printf(GRIS "%-8d" RESET, t);
+    printf("\n");
+
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("  CPU%d ", i);
+        for (t = inicio; t < fin; t++) {
+            pid = pl->linea[i][t];
+            if (pid == 0) printf(GRIS "%-8s" RESET, ".");
+            else printf("\033[%dm%-8d" RESET, 31 + pid % 6, pid);
+        }
+        printf("\n");
+    }
+}
+
+/* WIP: dibuja el titulo, las CPUs, la cola y la linea de tiempo */
 void interfaz_dibujar(Planificador *pl, char *mensaje) {
     printf("\033[2J\033[H");   /* limpiar pantalla y volver arriba */
     printf(NEGRITA "=== Visualizador de planificacion ===" RESET "  tick %d  |  ", pl->tiempo);
@@ -35,5 +79,9 @@ void interfaz_dibujar(Planificador *pl, char *mensaje) {
     else printf("SJF no apropiativo\n\n");
 
     dibujar_cpus(pl);
+    printf("\n");
+    dibujar_cola(pl);
+    printf("\n");
+    dibujar_linea(pl);
     printf("\n%s\n", mensaje);
 }
