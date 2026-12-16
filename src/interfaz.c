@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "interfaz.h"
+#include "metricas.h"
 
 /* Colores ANSI */
 #define RESET    "\033[0m"
@@ -82,6 +83,25 @@ static char *color_estado(Estado e) {
     return CYAN;
 }
 
+static void dibujar_metricas(Planificador *pl) {
+    int i, j, barras;
+    float u;
+
+    printf(NEGRITA "Metricas" RESET " (promedios sobre %d procesos terminados)\n",
+           metricas_terminados(pl));
+    printf("  Espera promedio:  %.2f ticks\n", metricas_espera_promedio(pl));
+    printf("  Retorno promedio: %.2f ticks\n", metricas_retorno_promedio(pl));
+    for (i = 0; i < NUM_CPUS; i++) {
+        u = metricas_utilizacion(pl, i);
+        barras = (int)(u / 10);                 /* una # por cada 10 % */
+        printf("  CPU%d %5.1f%% [", i, u);
+        for (j = 0; j < 10; j++) putchar(j < barras ? '#' : ' ');
+        printf("]  cambios de contexto: %d\n", pl->cambios[i]);
+    }
+}
+
+/* Dibuja todo: titulo, CPUs, cola, linea de tiempo, tabla de procesos y metricas.
+   'mensaje' es una linea de aviso al final (puede ser "") */
 static void dibujar_procesos(Planificador *pl) {
     int i;
     Proceso *p;
@@ -95,9 +115,9 @@ static void dibujar_procesos(Planificador *pl) {
                p->pid, p->nombre, color_estado(p->estado), proceso_estado_texto(p->estado),
                p->llegada, p->rafaga, p->restante, p->espera);
     }
+
 }
 
-/* WIP: dibuja el titulo, las CPUs, la cola, la linea de tiempo y la tabla de procesos */
 void interfaz_dibujar(Planificador *pl, char *mensaje) {
     printf("\033[2J\033[H");   /* limpiar pantalla y volver arriba */
     printf(NEGRITA "=== Visualizador de planificacion ===" RESET "  tick %d  |  ", pl->tiempo);
@@ -111,5 +131,7 @@ void interfaz_dibujar(Planificador *pl, char *mensaje) {
     dibujar_linea(pl);
     printf("\n");
     dibujar_procesos(pl);
+    printf("\n");
+    dibujar_metricas(pl);
     printf("\n%s\n", mensaje);
 }
