@@ -195,30 +195,52 @@ static Proceso *buscar(Planificador *pl, int pid) {
     return NULL;
 }
 
-/* Bloqueo manual: simula una espera de E/S de 'ticks' ticks.
-   Se puede bloquear a un proceso que esta en una CPU o esperando en la cola de listos */
-int planificador_bloquear(Planificador *pl, int pid, int ticks) {
-    Proceso *p = buscar(pl, pid);
+/* Si el proceso esta en una CPU la libera; si esta en la cola de listos lo saca */
+static void sacar_de_cpu_o_cola(Planificador *pl, Proceso *p) {
     int i;
 
-    if (p == NULL) return 0;                 /* no existe */
-
     if (p->estado == EJECUCION) {
-        pl->cpu[p->cpu] = NULL;              /* la CPU queda libre */
+        pl->cpu[p->cpu] = NULL;
         p->cpu = -1;
     } else if (p->estado == LISTO) {
         for (i = 0; i < pl->listos.tam; i++) {
             if (cola_obtener(&pl->listos, i) == p) {
-                cola_sacar_pos(&pl->listos, i);   /* sale de la cola */
+                cola_sacar_pos(&pl->listos, i);
                 break;
             }
         }
-    } else {
+    }
+}
+
+/* Bloqueo manual: simula una espera de E/S de 'ticks' ticks.
+   Se puede bloquear a un proceso que esta en una CPU o esperando en la cola de listos */
+int planificador_bloquear(Planificador *pl, int pid, int ticks) {
+    Proceso *p = buscar(pl, pid);
+
+    if (p == NULL) return 0;                 /* no existe */
+    if (p->estado != EJECUCION && p->estado != LISTO) {
         return 0;   /* Nuevo, Bloqueado o Terminado: no se puede bloquear */
     }
 
+    sacar_de_cpu_o_cola(pl, p);
     p->estado = BLOQUEADO;
     p->bloqueo = ticks;
     p->quantum_usado = 0;
+    return 1;
+}
+
+/* Finalizar a la fuerza (comando k): el proceso pasa a Terminado y sale de CPU o cola */
+int planificador_finalizar(Planificador *pl, int pid) {
+    Proceso *p = buscar(pl, pid);
+
+    if (p == NULL || p->estado == TERMINADO) return 0;
+
+    sacar_de_cpu_o_cola(pl, p);
+    p->estado = TERMINADO;
+    p->fin = pl->tiempo;
+    if (p->fin < p->llegada) p->fin = p->llegada;   /* aun no habia llegado */
+    p->restante = 0;
+    p->bloqueo = 0;
+    p->cpu = -1;
     return 1;
 }

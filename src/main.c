@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <signal.h>
+
 #include "interfaz.h"
 #include "proceso.h"
 #include "cola.h"
@@ -349,6 +351,36 @@ int cargar_demo() {
     return 7;
 }
 
+/* Si un proceso de prueba termino en la simulacion, se termina tambien su sleep real */
+void cerrar_terminados() {
+    int i;
+
+    for (i = 0; i < pl.total; i++) {
+        if (pl.procs[i]->estado == TERMINADO) sistema_terminar(pl.procs[i]->pid);
+    }
+}
+
+/* Ctrl+C: no dejar procesos sleep huerfanos */
+void al_interrumpir(int senal) {
+    sistema_limpiar();
+    _exit(0);
+}
+
+/* Comando k: saca el proceso de la simulacion. Solo mata el proceso real si es de prueba */
+void comando_matar(char *linea, char *mensaje) {
+    int pid;
+
+    if (sscanf(linea, "k %d", &pid) != 1) {
+        strcpy(mensaje, "Uso: k PID");
+    } else if (!planificador_finalizar(&pl, pid)) {
+        sprintf(mensaje, "No existe el pid %d en la simulacion (o ya termino)", pid);
+    } else if (sistema_terminar(pid)) {
+        sprintf(mensaje, "Proceso %d finalizado y su sleep real fue terminado", pid);
+    } else {
+        sprintf(mensaje, "Proceso %d finalizado SOLO en la simulacion (no es de prueba, no se toca en el SO)", pid);
+    }
+}
+
 /* Comando n: lanza un sleep real y lo agrega a la simulacion */
 void comando_nuevo(char *linea, char *mensaje) {
     int rafaga = 5, pid;
@@ -396,7 +428,8 @@ int main(int argc, char *argv[]) {
     char linea[100];
     char mensaje[200] = "";
     int n, i, k, pid, ticks, alg, quantum = 2;
-
+   
+    signal(SIGINT, al_interrumpir);
     if (argc > 1 && strcmp(argv[1], "pruebas") == 0) {
         correr_pruebas();
         return 0;
@@ -424,13 +457,16 @@ int main(int argc, char *argv[]) {
     while (1) {
         interfaz_dibujar(&pl, mensaje);
         strcpy(mensaje, "");
-       	printf("[Enter] tick | a: 10 ticks | n [rafaga]: nuevo | b PID [N]: bloquear | q: salir > ");        fflush(stdout);
+       	printf("[Enter] tick | a: 10 ticks | n [rafaga]: nuevo | k PID: finalizar | b PID [N]: bloquear | q: salir > ");   
+     	fflush(stdout);
         if (fgets(linea, sizeof(linea), stdin) == NULL) break;
 
         if (linea[0] == 'q') {
             break;
 	} else if (linea[0] == 'n') {
             comando_nuevo(linea, mensaje);
+	} else if (linea[0] == 'k') {
+            comando_matar(linea, mensaje);
         } else if (linea[0] == 'b') {
             k = sscanf(linea, "b %d %d", &pid, &ticks);
             if (k < 1) {
@@ -447,11 +483,13 @@ int main(int argc, char *argv[]) {
         } else if (linea[0] == 'a') {
             for (k = 0; k < 10 && !planificador_terminado(&pl); k++) {
                 planificador_tick(&pl);
+		cerrar_terminados();
                 interfaz_dibujar(&pl, "Avanzando...");
                 usleep(300000);
             }
         } else {
             planificador_tick(&pl);
+	    cerrar_terminados();
         }
     }
 

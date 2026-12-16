@@ -28,5 +28,6 @@ int planificador_agregar(Planificador *pl, Proceso *p);   /* 0 si ya no caben */
 void planificador_tick(Planificador *pl);                 /* avanza 1 tick */
 int planificador_terminado(Planificador *pl);             /* 1 si todos terminaron */
 int planificador_bloquear(Planificador *pl, int pid, int ticks);   /* 1 si lo bloqueo */
+int planificador_finalizar(Planificador *pl, int pid);             /* 1 si lo finalizo */
 
 #endif
