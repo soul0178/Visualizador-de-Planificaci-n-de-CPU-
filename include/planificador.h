@@ -22,5 +22,6 @@ typedef struct {
 void planificador_iniciar(Planificador *pl, int quantum);
 int planificador_agregar(Planificador *pl, Proceso *p);   /* 0 si ya no caben */
 void planificador_tick(Planificador *pl);                 /* avanza 1 tick */
+int planificador_terminado(Planificador *pl);             /* 1 si todos terminaron */
 
 #endif

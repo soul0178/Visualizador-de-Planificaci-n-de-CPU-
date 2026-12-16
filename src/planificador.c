@@ -26,6 +26,16 @@ int planificador_agregar(Planificador *pl, Proceso *p) {
     return 1;
 }
 
+/* 1 si todos los procesos registrados ya terminaron */
+int planificador_terminado(Planificador *pl) {
+    int i;
+
+    for (i = 0; i < pl->total; i++) {
+        if (pl->procs[i]->estado != TERMINADO) return 0;
+    }
+    return 1;
+}
+
 /* Paso 1: los procesos NUEVOS cuyo tiempo de llegada ya paso pasan a LISTO */
 static void paso_llegadas(Planificador *pl) {
     int i;
