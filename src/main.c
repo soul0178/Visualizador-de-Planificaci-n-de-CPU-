@@ -44,6 +44,17 @@ void correr(int n, int rafaga, int quantum, int ticks) {
     printf("cambios de contexto:   %d %d %d %d\n\n",
            pl.cambios[0], pl.cambios[1], pl.cambios[2], pl.cambios[3]);
 
+    printf("linea de tiempo (pid por tick, . = libre):\n");
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("CPU%d |", i);
+        for (j = 0; j < pl.tiempo; j++) {
+            if (pl.linea[i][j] == 0) printf("  .");
+            else printf("%3d", pl.linea[i][j]);
+        }
+        printf("\n");
+    }
+    printf("\n");
+
     printf("%-4s %-7s %-4s %-7s %-8s %-8s\n", "PROC", "RAFAGA", "FIN", "ESPERA", "RETORNO", "ESP+RAF");
     for (i = 0; i < n; i++) {
         printf("%-4s %-7d %-4d %-7d %-8d %-8d %s\n", procs[i].nombre, procs[i].rafaga,
@@ -59,3 +70,4 @@ int main() {
     correr(2, 5, 2, 5);
     return 0;
 }
+

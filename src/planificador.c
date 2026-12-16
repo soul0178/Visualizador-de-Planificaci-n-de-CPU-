@@ -3,7 +3,7 @@
 
 /* Deja el planificador listo para empezar en el tick 0 */
 void planificador_iniciar(Planificador *pl, int quantum) {
-    int i;
+    int i, t;
 
     pl->total = 0;
     pl->tiempo = 0;
@@ -13,10 +13,11 @@ void planificador_iniciar(Planificador *pl, int quantum) {
         pl->cpu[i] = NULL;
         pl->ocupada[i] = 0;
         pl->cambios[i] = 0;
+        for (t = 0; t < MAX_TICKS; t++) {
+            pl->linea[i][t] = 0;
+        }
     }
-}
-
-/* Registra un proceso en el sistema. Todavia no entra a la cola de listos:
+}/* Registra un proceso en el sistema. Todavia no entra a la cola de listos:
    eso pasa en su tick de llegada */
 int planificador_agregar(Planificador *pl, Proceso *p) {
     if (pl->total >= MAX_PROCESOS) return 0;
@@ -80,9 +81,9 @@ static void paso_ejecutar(Planificador *pl) {
         p->restante--;
         p->quantum_usado++;
         pl->ocupada[i]++;
+        pl->linea[i][pl->tiempo] = p->pid;     /* anota quien uso la CPU en este tick */
     }
 }
-
 /* Paso 5: liberar las CPUs de los que terminaron o gastaron su quantum */
 static void paso_liberar(Planificador *pl) {
     int i;
