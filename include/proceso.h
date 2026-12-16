@@ -18,6 +18,7 @@ typedef struct {
     int espera;         /* ticks que paso en la cola de listos */
     int cpu;            /* CPU donde corre (-1 si no esta en ninguna) */
     int quantum_usado;  /* ticks seguidos en CPU (para Round Robin) */
+    int bloqueo;        /* ticks que le faltan bloqueado */
 } Proceso;
 
 void proceso_iniciar(Proceso *p, int pid, char *nombre, int llegada, int rafaga);

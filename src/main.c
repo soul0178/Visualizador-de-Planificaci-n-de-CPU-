@@ -164,10 +164,51 @@ void comparar(int algoritmo, int quantum) {
            verificar(&pl, procs, 12) == 0 ? "OK" : "FALLA");
 }
 
+/* Bloqueo de un proceso que esta en CPU (WIP: todavia nadie lo desbloquea) */
+void prueba_bloqueo() {
+    Proceso procs[2];
+    Planificador pl;
+    int i, t;
+
+    proceso_iniciar(&procs[0], 1, "A", 0, 6);
+    proceso_iniciar(&procs[1], 2, "B", 0, 4);
+    planificador_iniciar(&pl, ALG_RR, 2);
+    planificador_agregar(&pl, &procs[0]);
+    planificador_agregar(&pl, &procs[1]);
+
+    planificador_tick(&pl);
+    planificador_tick(&pl);
+
+    printf("--- prueba de bloqueo (RR, A=pid 1 rafaga 6, B=pid 2 rafaga 4) ---\n");
+    printf("tick 2: bloquear pid 1 por 3 ticks -> %d\n", planificador_bloquear(&pl, 1, 3));
+    printf("        bloquear pid 99 (no existe) -> %d\n", planificador_bloquear(&pl, 99, 3));
+    printf("        CPU0 libre? %d, A estado=%s bloqueo=%d restante=%d cpu=%d\n",
+           pl.cpu[0] == NULL, proceso_estado_texto(procs[0].estado),
+           procs[0].bloqueo, procs[0].restante, procs[0].cpu);
+
+    while (pl.tiempo < 8) {
+        planificador_tick(&pl);
+    }
+    printf("tick 8: bloquear pid 2 (ya termino) -> %d\n", planificador_bloquear(&pl, 2, 3));
+    printf("        A estado=%s, B estado=%s\n",
+           proceso_estado_texto(procs[0].estado), proceso_estado_texto(procs[1].estado));
+
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("CPU%d |", i);
+        for (t = 0; t < pl.tiempo; t++) {
+            if (pl.linea[i][t] == 0) printf("  .");
+            else printf("%3d", pl.linea[i][t]);
+        }
+        printf("\n");
+    }
+    printf("\n");
+}
+
 int main() {
     int quantums[5] = {1, 2, 4, 8, 20};
     int i;
 
+    prueba_bloqueo();
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();

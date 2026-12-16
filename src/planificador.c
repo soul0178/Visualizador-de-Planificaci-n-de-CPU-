@@ -165,3 +165,29 @@ void planificador_tick(Planificador *pl) {
     paso_liberar(pl);
     pl->tiempo++;
 }
+
+/* Busca un proceso por pid. NULL si no esta */
+static Proceso *buscar(Planificador *pl, int pid) {
+    int i;
+
+    for (i = 0; i < pl->total; i++) {
+        if (pl->procs[i]->pid == pid) return pl->procs[i];
+    }
+    return NULL;
+}
+
+/* Bloqueo manual: simula una espera de E/S de 'ticks' ticks.
+   WIP: por ahora solo funciona con un proceso que esta en una CPU */
+int planificador_bloquear(Planificador *pl, int pid, int ticks) {
+    Proceso *p = buscar(pl, pid);
+
+    if (p == NULL) return 0;                 /* no existe */
+    if (p->estado != EJECUCION) return 0;    /* por ahora solo se bloquea al que corre */
+
+    pl->cpu[p->cpu] = NULL;                  /* la CPU queda libre */
+    p->cpu = -1;
+    p->estado = BLOQUEADO;
+    p->bloqueo = ticks;
+    p->quantum_usado = 0;
+    return 1;
+}
