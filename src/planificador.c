@@ -81,9 +81,12 @@ static void paso_ejecutar(Planificador *pl) {
         p->restante--;
         p->quantum_usado++;
         pl->ocupada[i]++;
-        pl->linea[i][pl->tiempo] = p->pid;     /* anota quien uso la CPU en este tick */
+        if (pl->tiempo < MAX_TICKS) {          /* la tabla tiene MAX_TICKS columnas */
+            pl->linea[i][pl->tiempo] = p->pid; /* anota quien uso la CPU en este tick */
+        }
     }
 }
+
 /* Paso 5: liberar las CPUs de los que terminaron o gastaron su quantum */
 static void paso_liberar(Planificador *pl) {
     int i;

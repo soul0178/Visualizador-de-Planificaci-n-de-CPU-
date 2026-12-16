@@ -65,9 +65,33 @@ void correr(int n, int rafaga, int quantum, int ticks) {
     printf("\n");
 }
 
+/* Prueba del limite: un solo proceso de rafaga 600 con una linea de tiempo de 500 */
+void prueba_limite() {
+    Proceso procs[1];
+    Planificador pl;
+    int i;
+
+    proceso_iniciar(&procs[0], 1, "largo", 0, 600);
+    planificador_iniciar(&pl, 2);
+    planificador_agregar(&pl, &procs[0]);
+
+    for (i = 0; i < 600; i++) {
+        planificador_tick(&pl);
+    }
+
+    printf("--- prueba del limite (600 ticks, MAX_TICKS=%d) ---\n", MAX_TICKS);
+    printf("ticks ocupada por CPU: %d %d %d %d\n",
+           pl.ocupada[0], pl.ocupada[1], pl.ocupada[2], pl.ocupada[3]);
+    printf("CPU1 nunca trabajo, sus primeros 5 ticks en la linea de tiempo: ");
+    for (i = 0; i < 5; i++) {
+        printf("%d ", pl.linea[1][i]);
+    }
+    printf("\n\n");
+}
+
 int main() {
     correr(6, 4, 2, 6);
     correr(2, 5, 2, 5);
+    prueba_limite();
     return 0;
 }
-
