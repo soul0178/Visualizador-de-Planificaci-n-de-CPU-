@@ -164,7 +164,7 @@ void comparar(int algoritmo, int quantum) {
            verificar(&pl, procs, 12) == 0 ? "OK" : "FALLA");
 }
 
-/* Bloqueo de un proceso que esta en CPU (WIP: todavia nadie lo desbloquea) */
+/* Bloqueo de un proceso que esta en CPU */
 void prueba_bloqueo() {
     Proceso procs[2];
     Planificador pl;
@@ -182,16 +182,10 @@ void prueba_bloqueo() {
     printf("--- prueba de bloqueo (RR, A=pid 1 rafaga 6, B=pid 2 rafaga 4) ---\n");
     printf("tick 2: bloquear pid 1 por 3 ticks -> %d\n", planificador_bloquear(&pl, 1, 3));
     printf("        bloquear pid 99 (no existe) -> %d\n", planificador_bloquear(&pl, 99, 3));
-    printf("        CPU0 libre? %d, A estado=%s bloqueo=%d restante=%d cpu=%d\n",
-           pl.cpu[0] == NULL, proceso_estado_texto(procs[0].estado),
-           procs[0].bloqueo, procs[0].restante, procs[0].cpu);
 
-    while (pl.tiempo < 8) {
+    while (!planificador_terminado(&pl) && pl.tiempo < 30) {
         planificador_tick(&pl);
     }
-    printf("tick 8: bloquear pid 2 (ya termino) -> %d\n", planificador_bloquear(&pl, 2, 3));
-    printf("        A estado=%s, B estado=%s\n",
-           proceso_estado_texto(procs[0].estado), proceso_estado_texto(procs[1].estado));
 
     for (i = 0; i < NUM_CPUS; i++) {
         printf("CPU%d |", i);
@@ -201,7 +195,10 @@ void prueba_bloqueo() {
         }
         printf("\n");
     }
-    printf("\n");
+    printf("        bloquear pid 2 (ya termino) -> %d\n", planificador_bloquear(&pl, 2, 3));
+    printf("A: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3)\n\n",
+           procs[0].fin, procs[0].espera, procs[0].rafaga,
+           procs[0].fin - procs[0].llegada - procs[0].espera - procs[0].rafaga);
 }
 
 /* Bloqueo de un proceso que esta esperando en la cola de listos */
@@ -225,12 +222,10 @@ void prueba_bloqueo_cola() {
     printf("tick 1: cola de listos con %d procesos (pids 5 y 6)\n", pl.listos.tam);
     r = planificador_bloquear(&pl, 5, 3);
     printf("        bloquear pid 5 (en la cola)  -> %d, ahora la cola tiene %d\n", r, pl.listos.tam);
-    printf("        pid 5: estado=%s restante=%d espera=%d\n",
-           proceso_estado_texto(procs[4].estado), procs[4].restante, procs[4].espera);
     printf("        bloquear pid 5 otra vez      -> %d\n", planificador_bloquear(&pl, 5, 3));
     printf("        bloquear pid 7 (aun no llego) -> %d\n", planificador_bloquear(&pl, 7, 3));
 
-    while (pl.tiempo < 8) {
+    while (!planificador_terminado(&pl) && pl.tiempo < 30) {
         planificador_tick(&pl);
     }
     for (i = 0; i < NUM_CPUS; i++) {
@@ -241,7 +236,9 @@ void prueba_bloqueo_cola() {
         }
         printf("\n");
     }
-    printf("tick 8: pid 5 estado=%s (nunca corrio)\n\n", proceso_estado_texto(procs[4].estado));
+    printf("pid 5: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3)\n\n",
+           procs[4].fin, procs[4].espera, procs[4].rafaga,
+           procs[4].fin - procs[4].llegada - procs[4].espera - procs[4].rafaga);
 }
 
 int main() {

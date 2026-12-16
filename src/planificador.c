@@ -53,6 +53,23 @@ static void paso_llegadas(Planificador *pl) {
     }
 }
 
+/* Paso 2: cuenta regresiva de los bloqueados. Al llegar a 0 vuelven a la cola de listos */
+static void paso_bloqueados(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    for (i = 0; i < pl->total; i++) {
+        p = pl->procs[i];
+        if (p->estado != BLOQUEADO) continue;
+
+        p->bloqueo--;
+        if (p->bloqueo == 0) {
+            p->estado = LISTO;
+            cola_agregar(&pl->listos, p);
+        }
+    }
+}
+
 /* SJF: devuelve 1 si el proceso a debe ir antes que el proceso b.
    Criterio: menor tiempo restante, luego menor llegada, luego menor pid */
 static int va_antes(Proceso *a, Proceso *b) {
@@ -78,7 +95,7 @@ static Proceso *elegir_siguiente(Planificador *pl) {
     return cola_sacar_pos(&pl->listos, mejor);
 }
 
-/* Paso 2: cada CPU libre toma al primero de la cola global */
+/* Paso 3: cada CPU libre toma al primero de la cola global */
 static void paso_asignar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -97,7 +114,7 @@ static void paso_asignar(Planificador *pl) {
     }
 }
 
-/* Paso 3: los que siguen en la cola de listos (sin CPU) esperan 1 tick.
+/* Paso 4: los que siguen en la cola de listos (sin CPU) esperan 1 tick.
    Se cuenta DESPUES de asignar: quien consiguio CPU en este tick no espero */
 static void paso_espera(Planificador *pl) {
     int i;
@@ -107,7 +124,7 @@ static void paso_espera(Planificador *pl) {
     }
 }
 
-/* Paso 4: cada CPU ocupada ejecuta 1 unidad de su proceso */
+/* Paso 5: cada CPU ocupada ejecuta 1 unidad de su proceso */
 static void paso_ejecutar(Planificador *pl) {
     int i;
     Proceso *p;
@@ -125,7 +142,7 @@ static void paso_ejecutar(Planificador *pl) {
     }
 }
 
-/* Paso 5: liberar las CPUs de los que terminaron. Solo Round Robin ademas expulsa
+/* Paso 6: liberar las CPUs de los que terminaron. Solo Round Robin ademas expulsa
    por quantum: SJF es no apropiativo, nadie le quita la CPU a un proceso hasta que termina */
 static void paso_liberar(Planificador *pl) {
     int i;
@@ -156,9 +173,10 @@ static void paso_liberar(Planificador *pl) {
     }
 }
 
-/* Un tick: llegadas, asignar, espera, ejecutar y liberar */
+/* Un tick: llegadas, bloqueados, asignar, espera, ejecutar y liberar */
 void planificador_tick(Planificador *pl) {
     paso_llegadas(pl);
+    paso_bloqueados(pl);
     paso_asignar(pl);
     paso_espera(pl);
     paso_ejecutar(pl);
