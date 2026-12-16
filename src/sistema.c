@@ -2,6 +2,10 @@
 #include <string.h>
 #include <ctype.h>
 #include <dirent.h>
+#include <unistd.h>
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 #include "sistema.h"
 
 /* Rafaga = 3 + cuantas veces se puede dividir utime entre 2 (aprox. log2), maximo 12.
@@ -86,4 +90,45 @@ int sistema_cargar_procesos(Proceso procs[], int max) {
     }
     closedir(dir);
     return n;
+}
+
+/* Lista de los pids que lanzamos nosotros. Es la unica lista de la que se puede matar */
+static int lanzados[MAX_PROCESOS];
+static int num_lanzados = 0;
+
+int sistema_lanzar_prueba(void) {
+    pid_t pid;
+
+    if (num_lanzados >= MAX_PROCESOS) return -1;
+
+    pid = fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        /* hijo: un proceso inofensivo que solo duerme */
+        execlp("sleep", "sleep", "600", (char *)NULL);
+        _exit(1);
+    }
+    lanzados[num_lanzados] = pid;
+    num_lanzados++;
+    return pid;
+}
+
+int sistema_terminar(int pid) {
+    int i, j;
+
+    for (i = 0; i < num_lanzados; i++) {
+        if (lanzados[i] != pid) continue;
+
+        kill(pid, SIGTERM);
+        waitpid(pid, NULL, 0);   /* recoger al hijo para que no quede zombie */
+
+        for (j = i; j < num_lanzados - 1; j++) lanzados[j] = lanzados[j + 1];
+        num_lanzados--;
+        return 1;
+    }
+    return 0;   /* no lo lanzamos nosotros: no se toca */
+}
+
+void sistema_limpiar(void) {
+    while (num_lanzados > 0) sistema_terminar(lanzados[0]);
 }

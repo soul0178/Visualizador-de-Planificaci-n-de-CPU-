@@ -349,6 +349,29 @@ int cargar_demo() {
     return 7;
 }
 
+/* Comando n: lanza un sleep real y lo agrega a la simulacion */
+void comando_nuevo(char *linea, char *mensaje) {
+    int rafaga = 5, pid;
+    Proceso *nuevo;
+
+    sscanf(linea, "n %d", &rafaga);
+    if (rafaga < 1 || rafaga > 30) rafaga = 5;
+
+    if (pl.total >= MAX_PROCESOS) {
+        strcpy(mensaje, "No caben mas procesos.");
+        return;
+    }
+    pid = sistema_lanzar_prueba();
+    if (pid < 0) {
+        strcpy(mensaje, "No se pudo lanzar el proceso de prueba.");
+        return;
+    }
+    nuevo = &procs[pl.total];
+    proceso_iniciar(nuevo, pid, "prueba-sleep", pl.tiempo, rafaga);
+    planificador_agregar(&pl, nuevo);
+    sprintf(mensaje, "Proceso de prueba creado: pid %d, rafaga %d (entra en el proximo tick)", pid, rafaga);
+}
+
 /* Todas las pruebas de los commits anteriores (se corren con: ./visualizador pruebas) */
 void correr_pruebas() {
     int quantums[5] = {1, 2, 4, 8, 20};
@@ -401,12 +424,13 @@ int main(int argc, char *argv[]) {
     while (1) {
         interfaz_dibujar(&pl, mensaje);
         strcpy(mensaje, "");
-        printf("[Enter] tick | a: 10 ticks | b PID [N]: bloquear N ticks | q: salir > ");
-        fflush(stdout);
+       	printf("[Enter] tick | a: 10 ticks | n [rafaga]: nuevo | b PID [N]: bloquear | q: salir > ");        fflush(stdout);
         if (fgets(linea, sizeof(linea), stdin) == NULL) break;
 
         if (linea[0] == 'q') {
             break;
+	} else if (linea[0] == 'n') {
+            comando_nuevo(linea, mensaje);
         } else if (linea[0] == 'b') {
             k = sscanf(linea, "b %d %d", &pid, &ticks);
             if (k < 1) {
@@ -430,6 +454,8 @@ int main(int argc, char *argv[]) {
             planificador_tick(&pl);
         }
     }
+
+    sistema_limpiar();   /* no dejar procesos sleep vivos al salir */
     return 0;
 }
 
