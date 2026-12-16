@@ -55,8 +55,7 @@ int main() {
     for (i = 0; i < 7; i++) {
         proceso_iniciar(&procs[i], i + 1, "demo", llegadas[i], rafagas[i]);
     }
-
-    planificador_iniciar(&pl, 2);
+    planificador_iniciar(&pl, ALG_RR, 2);
     for (i = 0; i < 7; i++) {
         planificador_agregar(&pl, &procs[i]);
     }
@@ -64,8 +63,8 @@ int main() {
     while (!planificador_terminado(&pl) && pl.tiempo < MAX_TICKS) {
         planificador_tick(&pl);
     }
-
-    printf("Round Robin, quantum 2, termino en el tick %d\n\n", pl.tiempo);
+    printf("%s, quantum %d, termino en el tick %d\n\n",
+           pl.algoritmo == ALG_RR ? "Round Robin" : "SJF", pl.quantum, pl.tiempo);
 
     printf("linea de tiempo (pid por tick, . = libre):\n");
     for (i = 0; i < NUM_CPUS; i++) {

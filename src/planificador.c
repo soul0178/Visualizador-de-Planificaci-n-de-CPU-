@@ -2,11 +2,12 @@
 #include "planificador.h"
 
 /* Deja el planificador listo para empezar en el tick 0 */
-void planificador_iniciar(Planificador *pl, int quantum) {
+void planificador_iniciar(Planificador *pl, int algoritmo, int quantum) {
     int i, t;
 
     pl->total = 0;
     pl->tiempo = 0;
+    pl->algoritmo = algoritmo;
     pl->quantum = quantum;
     cola_iniciar(&pl->listos);
     for (i = 0; i < NUM_CPUS; i++) {
@@ -17,7 +18,9 @@ void planificador_iniciar(Planificador *pl, int quantum) {
             pl->linea[i][t] = 0;
         }
     }
-}/* Registra un proceso en el sistema. Todavia no entra a la cola de listos:
+}
+
+/* Registra un proceso en el sistema. Todavia no entra a la cola de listos:
    eso pasa en su tick de llegada */
 int planificador_agregar(Planificador *pl, Proceso *p) {
     if (pl->total >= MAX_PROCESOS) return 0;
