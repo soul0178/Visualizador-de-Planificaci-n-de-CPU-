@@ -45,7 +45,8 @@ int verificar(Planificador *pl, Proceso procs[], int n) {
     return fallas;
 }
 
-int main() {
+/* Corre los 7 procesos de prueba con el algoritmo pedido */
+void correr(int algoritmo, int quantum) {
     Proceso procs[7];
     Planificador pl;
     int rafagas[7] = {5, 3, 8, 2, 6, 4, 4};
@@ -55,7 +56,8 @@ int main() {
     for (i = 0; i < 7; i++) {
         proceso_iniciar(&procs[i], i + 1, "demo", llegadas[i], rafagas[i]);
     }
-    planificador_iniciar(&pl, ALG_RR, 2);
+
+    planificador_iniciar(&pl, algoritmo, quantum);
     for (i = 0; i < 7; i++) {
         planificador_agregar(&pl, &procs[i]);
     }
@@ -63,6 +65,7 @@ int main() {
     while (!planificador_terminado(&pl) && pl.tiempo < MAX_TICKS) {
         planificador_tick(&pl);
     }
+
     printf("%s, quantum %d, termino en el tick %d\n\n",
            pl.algoritmo == ALG_RR ? "Round Robin" : "SJF", pl.quantum, pl.tiempo);
 
@@ -86,7 +89,12 @@ int main() {
 
     printf("\n");
     fallas = verificar(&pl, procs, 7);
-    if (fallas == 0) printf("verificacion: OK\n");
-    else printf("verificacion: %d fallas\n", fallas);
+    if (fallas == 0) printf("verificacion: OK\n\n");
+    else printf("verificacion: %d fallas\n\n", fallas);
+}
+
+int main() {
+    correr(ALG_RR, 2);
+    correr(ALG_SJF, 2);
     return 0;
 }

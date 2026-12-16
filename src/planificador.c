@@ -53,6 +53,23 @@ static void paso_llegadas(Planificador *pl) {
     }
 }
 
+/* Decide a quien le toca la CPU:
+   Round Robin -> el primero de la cola
+   SJF         -> el de menor rafaga (WIP: en un empate se queda con el primero que encontro) */
+static Proceso *elegir_siguiente(Planificador *pl) {
+    int i;
+    int mejor = 0;
+
+    if (pl->algoritmo == ALG_RR) return cola_sacar(&pl->listos);
+
+    for (i = 1; i < pl->listos.tam; i++) {
+        if (cola_obtener(&pl->listos, i)->rafaga < cola_obtener(&pl->listos, mejor)->rafaga) {
+            mejor = i;
+        }
+    }
+    return cola_sacar_pos(&pl->listos, mejor);
+}
+
 /* Paso 2: cada CPU libre toma al primero de la cola global */
 static void paso_asignar(Planificador *pl) {
     int i;
@@ -62,8 +79,8 @@ static void paso_asignar(Planificador *pl) {
         if (pl->cpu[i] != NULL) continue;      /* esta CPU ya tiene proceso */
         if (cola_vacia(&pl->listos)) break;    /* no queda nadie por asignar */
 
-        p = cola_sacar(&pl->listos);
-        p->estado = EJECUCION;
+        p = elegir_siguiente(pl);
+	p->estado = EJECUCION;
         p->cpu = i;
         p->quantum_usado = 0;                  /* empieza un quantum nuevo */
         if (p->inicio == -1) p->inicio = pl->tiempo;   /* solo la primera vez */
