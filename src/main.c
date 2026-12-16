@@ -2,6 +2,7 @@
 #include "proceso.h"
 #include "cola.h"
 #include "planificador.h"
+#include "metricas.h"
 
 /* Comprueba las igualdades que deben cumplirse siempre.
    Devuelve cuantas fallan (0 = todo bien) */
@@ -134,7 +135,7 @@ void comparar(int algoritmo, int quantum) {
     Planificador pl;
     int rafagas[12] = {12, 3, 9, 2, 7, 11, 4, 8, 3, 10, 5, 6};
     int i, cambios = 0;
-    float suma_espera = 0, suma_retorno = 0, suma_respuesta = 0;
+    float suma_respuesta = 0;
 
     for (i = 0; i < 12; i++) {
         proceso_iniciar(&procs[i], i + 1, "carga", 0, rafagas[i]);
@@ -149,8 +150,6 @@ void comparar(int algoritmo, int quantum) {
     }
 
     for (i = 0; i < 12; i++) {
-        suma_espera += procs[i].espera;
-        suma_retorno += procs[i].fin - procs[i].llegada;
         suma_respuesta += procs[i].inicio - procs[i].llegada;
     }
     for (i = 0; i < NUM_CPUS; i++) {
@@ -160,7 +159,8 @@ void comparar(int algoritmo, int quantum) {
     if (algoritmo == ALG_RR) printf("RR  quantum %-2d ", quantum);
     else printf("SJF            ");
     printf("espera %5.2f  retorno %5.2f  respuesta %5.2f  cambios %3d  fin %2d  verificacion %s\n",
-           suma_espera / 12, suma_retorno / 12, suma_respuesta / 12, cambios, pl.tiempo,
+           metricas_espera_promedio(&pl), metricas_retorno_promedio(&pl),
+           suma_respuesta / 12, cambios, pl.tiempo,
            verificar(&pl, procs, 12) == 0 ? "OK" : "FALLA");
 }
 
@@ -276,6 +276,48 @@ void prueba_restante_bloqueo() {
     printf("CPU0 ejecuta el pid %d en el tick 3 (debe ser el 1)\n\n", pl.linea[0][3]);
 }
 
+/* Imprime las metricas del momento actual */
+void imprimir_metricas(Planificador *pl) {
+    int i;
+
+    printf("tick %2d: terminados=%d  espera=%.2f  retorno=%.2f  utilizacion=",
+           pl->tiempo, metricas_terminados(pl),
+           metricas_espera_promedio(pl), metricas_retorno_promedio(pl));
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("%.1f%s", metricas_utilizacion(pl, i), i < NUM_CPUS - 1 ? " " : "");
+    }
+    printf("\n");
+}
+
+/* Las metricas en tres momentos: al inicio, a los 3 ticks y al final */
+void prueba_metricas() {
+    Proceso procs[7];
+    Planificador pl;
+    int rafagas[7] = {5, 3, 8, 2, 6, 4, 4};
+    int llegadas[7] = {0, 0, 0, 0, 0, 0, 3};
+    int i;
+
+    for (i = 0; i < 7; i++) {
+        proceso_iniciar(&procs[i], i + 1, "demo", llegadas[i], rafagas[i]);
+    }
+    planificador_iniciar(&pl, ALG_RR, 2);
+    for (i = 0; i < 7; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    printf("--- metricas (RR, quantum 2, los 7 procesos de siempre) ---\n");
+    imprimir_metricas(&pl);
+    while (pl.tiempo < 3) {
+        planificador_tick(&pl);
+    }
+    imprimir_metricas(&pl);
+    while (!planificador_terminado(&pl)) {
+        planificador_tick(&pl);
+    }
+    imprimir_metricas(&pl);
+    printf("\n");
+}
+
 int main() {
     int quantums[5] = {1, 2, 4, 8, 20};
     int i;
@@ -283,6 +325,7 @@ int main() {
     prueba_bloqueo();
     prueba_bloqueo_cola();
     prueba_restante_bloqueo();
+    prueba_metricas();
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();
