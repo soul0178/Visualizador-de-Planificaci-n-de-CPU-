@@ -177,15 +177,27 @@ static Proceso *buscar(Planificador *pl, int pid) {
 }
 
 /* Bloqueo manual: simula una espera de E/S de 'ticks' ticks.
-   WIP: por ahora solo funciona con un proceso que esta en una CPU */
+   Se puede bloquear a un proceso que esta en una CPU o esperando en la cola de listos */
 int planificador_bloquear(Planificador *pl, int pid, int ticks) {
     Proceso *p = buscar(pl, pid);
+    int i;
 
     if (p == NULL) return 0;                 /* no existe */
-    if (p->estado != EJECUCION) return 0;    /* por ahora solo se bloquea al que corre */
 
-    pl->cpu[p->cpu] = NULL;                  /* la CPU queda libre */
-    p->cpu = -1;
+    if (p->estado == EJECUCION) {
+        pl->cpu[p->cpu] = NULL;              /* la CPU queda libre */
+        p->cpu = -1;
+    } else if (p->estado == LISTO) {
+        for (i = 0; i < pl->listos.tam; i++) {
+            if (cola_obtener(&pl->listos, i) == p) {
+                cola_sacar_pos(&pl->listos, i);   /* sale de la cola */
+                break;
+            }
+        }
+    } else {
+        return 0;   /* Nuevo, Bloqueado o Terminado: no se puede bloquear */
+    }
+
     p->estado = BLOQUEADO;
     p->bloqueo = ticks;
     p->quantum_usado = 0;

@@ -204,11 +204,52 @@ void prueba_bloqueo() {
     printf("\n");
 }
 
+/* Bloqueo de un proceso que esta esperando en la cola de listos */
+void prueba_bloqueo_cola() {
+    Proceso procs[7];
+    Planificador pl;
+    int llegadas[7] = {0, 0, 0, 0, 0, 0, 10};
+    int i, t, r;
+
+    for (i = 0; i < 7; i++) {
+        proceso_iniciar(&procs[i], i + 1, "p", llegadas[i], 4);
+    }
+    planificador_iniciar(&pl, ALG_RR, 2);
+    for (i = 0; i < 7; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    planificador_tick(&pl);
+
+    printf("--- bloqueo desde la cola (RR, 6 procesos de rafaga 4; el pid 7 llega en el tick 10) ---\n");
+    printf("tick 1: cola de listos con %d procesos (pids 5 y 6)\n", pl.listos.tam);
+    r = planificador_bloquear(&pl, 5, 3);
+    printf("        bloquear pid 5 (en la cola)  -> %d, ahora la cola tiene %d\n", r, pl.listos.tam);
+    printf("        pid 5: estado=%s restante=%d espera=%d\n",
+           proceso_estado_texto(procs[4].estado), procs[4].restante, procs[4].espera);
+    printf("        bloquear pid 5 otra vez      -> %d\n", planificador_bloquear(&pl, 5, 3));
+    printf("        bloquear pid 7 (aun no llego) -> %d\n", planificador_bloquear(&pl, 7, 3));
+
+    while (pl.tiempo < 8) {
+        planificador_tick(&pl);
+    }
+    for (i = 0; i < NUM_CPUS; i++) {
+        printf("CPU%d |", i);
+        for (t = 0; t < pl.tiempo; t++) {
+            if (pl.linea[i][t] == 0) printf("  .");
+            else printf("%3d", pl.linea[i][t]);
+        }
+        printf("\n");
+    }
+    printf("tick 8: pid 5 estado=%s (nunca corrio)\n\n", proceso_estado_texto(procs[4].estado));
+}
+
 int main() {
     int quantums[5] = {1, 2, 4, 8, 20};
     int i;
 
     prueba_bloqueo();
+    prueba_bloqueo_cola();
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();
