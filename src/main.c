@@ -3,12 +3,54 @@
 #include "cola.h"
 #include "planificador.h"
 
+/* Comprueba las igualdades que deben cumplirse siempre.
+   Devuelve cuantas fallan (0 = todo bien) */
+int verificar(Planificador *pl, Proceso procs[], int n) {
+    int i, t, celdas;
+    int suma_ocupada = 0, suma_rafagas = 0;
+    int fallas = 0;
+
+    /* 1. La CPU usada en total es igual al trabajo total pedido */
+    for (i = 0; i < NUM_CPUS; i++) suma_ocupada += pl->ocupada[i];
+    for (i = 0; i < n; i++) suma_rafagas += procs[i].rafaga;
+    if (suma_ocupada != suma_rafagas) {
+        printf("FALLA: ticks ocupados=%d pero la suma de rafagas=%d\n", suma_ocupada, suma_rafagas);
+        fallas++;
+    }
+
+    /* 2. Las celdas con pid de cada fila de la linea de tiempo son los ticks ocupados */
+    if (pl->tiempo <= MAX_TICKS) {
+        for (i = 0; i < NUM_CPUS; i++) {
+            celdas = 0;
+            for (t = 0; t < pl->tiempo; t++) {
+                if (pl->linea[i][t] != 0) celdas++;
+            }
+            if (celdas != pl->ocupada[i]) {
+                printf("FALLA: CPU%d tiene %d celdas pero ocupada=%d\n", i, celdas, pl->ocupada[i]);
+                fallas++;
+            }
+        }
+    }
+
+    /* 3 y 4. Cada proceso termino y cumple retorno = espera + rafaga */
+    for (i = 0; i < n; i++) {
+        if (procs[i].estado != TERMINADO) {
+            printf("FALLA: el proceso %d no termino\n", procs[i].pid);
+            fallas++;
+        } else if (procs[i].fin - procs[i].llegada != procs[i].espera + procs[i].rafaga) {
+            printf("FALLA: proceso %d, retorno != espera + rafaga\n", procs[i].pid);
+            fallas++;
+        }
+    }
+    return fallas;
+}
+
 int main() {
     Proceso procs[7];
     Planificador pl;
     int rafagas[7] = {5, 3, 8, 2, 6, 4, 4};
     int llegadas[7] = {0, 0, 0, 0, 0, 0, 3};
-    int i, t;
+    int i, t, fallas;
 
     for (i = 0; i < 7; i++) {
         proceso_iniciar(&procs[i], i + 1, "demo", llegadas[i], rafagas[i]);
@@ -38,10 +80,14 @@ int main() {
     printf("\n%-4s %-8s %-7s %-7s %-4s %-7s %-8s\n",
            "PID", "LLEGADA", "RAFAGA", "INICIO", "FIN", "ESPERA", "RETORNO");
     for (i = 0; i < 7; i++) {
-        printf("%-4d %-8d %-7d %-7d %-4d %-7d %-8d %s\n", procs[i].pid, procs[i].llegada,
+        printf("%-4d %-8d %-7d %-7d %-4d %-7d %-8d\n", procs[i].pid, procs[i].llegada,
                procs[i].rafaga, procs[i].inicio, procs[i].fin, procs[i].espera,
-               procs[i].fin - procs[i].llegada,
-               procs[i].fin - procs[i].llegada == procs[i].espera + procs[i].rafaga ? "ok" : "MAL");
+               procs[i].fin - procs[i].llegada);
     }
+
+    printf("\n");
+    fallas = verificar(&pl, procs, 7);
+    if (fallas == 0) printf("verificacion: OK\n");
+    else printf("verificacion: %d fallas\n", fallas);
     return 0;
 }
