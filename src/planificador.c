@@ -62,10 +62,11 @@ static void paso_bloqueados(Planificador *pl) {
         p = pl->procs[i];
         if (p->estado != BLOQUEADO) continue;
 
-        p->bloqueo--;
         if (p->bloqueo == 0) {
             p->estado = LISTO;
             cola_agregar(&pl->listos, p);
+        } else {
+            p->bloqueo--;
         }
     }
 }

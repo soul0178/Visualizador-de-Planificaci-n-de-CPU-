@@ -164,6 +164,12 @@ void comparar(int algoritmo, int quantum) {
            verificar(&pl, procs, 12) == 0 ? "OK" : "FALLA");
 }
 
+/* Ticks que un proceso paso bloqueado: lo que sobra del retorno despues de restar
+   la espera en la cola y la rafaga (la igualdad ampliada para procesos con bloqueo) */
+int bloqueado_de(Proceso *p) {
+    return p->fin - p->llegada - p->espera - p->rafaga;
+}
+
 /* Bloqueo de un proceso que esta en CPU */
 void prueba_bloqueo() {
     Proceso procs[2];
@@ -196,10 +202,9 @@ void prueba_bloqueo() {
         printf("\n");
     }
     printf("        bloquear pid 2 (ya termino) -> %d\n", planificador_bloquear(&pl, 2, 3));
-    printf("A: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3)\n\n",
-           procs[0].fin, procs[0].espera, procs[0].rafaga,
-           procs[0].fin - procs[0].llegada - procs[0].espera - procs[0].rafaga);
-}
+    printf("A: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3) %s\n\n",
+		    procs[0].fin, procs[0].espera, procs[0].rafaga, bloqueado_de(&procs[0]),
+		    bloqueado_de(&procs[0]) == 3 ? "ok" : "FALLA");}
 
 /* Bloqueo de un proceso que esta esperando en la cola de listos */
 void prueba_bloqueo_cola() {
@@ -236,9 +241,39 @@ void prueba_bloqueo_cola() {
         }
         printf("\n");
     }
-    printf("pid 5: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3)\n\n",
-           procs[4].fin, procs[4].espera, procs[4].rafaga,
-           procs[4].fin - procs[4].llegada - procs[4].espera - procs[4].rafaga);
+    printf("pid 5: fin=%d espera=%d rafaga=%d -> ticks bloqueado = %d (pedi 3) %s\n\n",
+           procs[4].fin, procs[4].espera, procs[4].rafaga, bloqueado_de(&procs[4]),
+           bloqueado_de(&procs[4]) == 3 ? "ok" : "FALLA");
+}
+
+/* SJF con un proceso que vuelve de un bloqueo con trabajo hecho.
+   pid 1: rafaga 6, ejecuta 2 ticks y se bloquea 1 tick (le quedan 4).
+   pid 5: rafaga 5, llega en el tick 3. Los dos compiten por la unica CPU libre */
+void prueba_restante_bloqueo() {
+    Proceso procs[5];
+    Planificador pl;
+    int rafagas[5] = {6, 20, 20, 20, 5};
+    int llegadas[5] = {0, 0, 0, 0, 3};
+    int pids[5] = {1, 2, 3, 4, 5};
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        proceso_iniciar(&procs[i], pids[i], "x", llegadas[i], rafagas[i]);
+    }
+    planificador_iniciar(&pl, ALG_SJF, 0);
+    for (i = 0; i < 5; i++) {
+        planificador_agregar(&pl, &procs[i]);
+    }
+
+    planificador_tick(&pl);
+    planificador_tick(&pl);
+    planificador_bloquear(&pl, 1, 1);
+    planificador_tick(&pl);
+    planificador_tick(&pl);
+
+    printf("--- SJF: rafaga contra restante con un bloqueo ---\n");
+    printf("pid 1 (restante 4) y pid 5 (restante 5) compiten en el tick 3\n");
+    printf("CPU0 ejecuta el pid %d en el tick 3 (debe ser el 1)\n\n", pl.linea[0][3]);
 }
 
 int main() {
@@ -247,6 +282,7 @@ int main() {
 
     prueba_bloqueo();
     prueba_bloqueo_cola();
+    prueba_restante_bloqueo();
     correr(ALG_RR, 2);
     correr(ALG_SJF, 2);
     prueba_desempate();
