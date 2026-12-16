@@ -5,8 +5,10 @@
 #define RESET    "\033[0m"
 #define NEGRITA  "\033[1m"
 #define GRIS     "\033[90m"
+#define ROJO     "\033[31m"
 #define VERDE    "\033[32m"
 #define AMARILLO "\033[33m"
+#define CYAN     "\033[36m"
 
 #define COLUMNAS_LINEA 12   /* cuantos ticks se ven en la linea de tiempo */
 
@@ -71,7 +73,31 @@ static void dibujar_linea(Planificador *pl) {
     }
 }
 
-/* WIP: dibuja el titulo, las CPUs, la cola y la linea de tiempo */
+/* Cada estado tiene su color */
+static char *color_estado(Estado e) {
+    if (e == NUEVO) return GRIS;
+    if (e == LISTO) return AMARILLO;
+    if (e == EJECUCION) return VERDE;
+    if (e == BLOQUEADO) return ROJO;
+    return CYAN;
+}
+
+static void dibujar_procesos(Planificador *pl) {
+    int i;
+    Proceso *p;
+
+    printf(NEGRITA "Procesos\n" RESET);
+    printf("  %-8s %-18s %-10s %-7s %-7s %-9s %-6s\n",
+           "PID", "NOMBRE", "ESTADO", "LLEGADA", "RAFAGA", "RESTANTE", "ESPERA");
+    for (i = 0; i < pl->total; i++) {
+        p = pl->procs[i];
+        printf("  %-8d %-18s %s%-10s" RESET " %-7d %-7d %-9d %-6d\n",
+               p->pid, p->nombre, color_estado(p->estado), proceso_estado_texto(p->estado),
+               p->llegada, p->rafaga, p->restante, p->espera);
+    }
+}
+
+/* WIP: dibuja el titulo, las CPUs, la cola, la linea de tiempo y la tabla de procesos */
 void interfaz_dibujar(Planificador *pl, char *mensaje) {
     printf("\033[2J\033[H");   /* limpiar pantalla y volver arriba */
     printf(NEGRITA "=== Visualizador de planificacion ===" RESET "  tick %d  |  ", pl->tiempo);
@@ -83,5 +109,7 @@ void interfaz_dibujar(Planificador *pl, char *mensaje) {
     dibujar_cola(pl);
     printf("\n");
     dibujar_linea(pl);
+    printf("\n");
+    dibujar_procesos(pl);
     printf("\n%s\n", mensaje);
 }
